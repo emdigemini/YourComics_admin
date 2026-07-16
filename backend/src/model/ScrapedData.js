@@ -24,7 +24,7 @@ const scrapedSchema = new mongoose.Schema({
     type: Number,
     default: 0
   },
-  customAdded: {
+  manuallyAdded: {
     type: Boolean,
     default: false
   },

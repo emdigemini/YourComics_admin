@@ -146,7 +146,7 @@ export const fetchById = async (req, res) => {
       chapters,
       readable,
       rank: scrapedDataCounts + 1,
-      customAdded: true
+      manuallyAdded: true
     };
 
     await ScrapedData.findOneAndUpdate(

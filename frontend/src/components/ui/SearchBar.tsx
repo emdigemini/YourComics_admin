@@ -1,17 +1,18 @@
-import { type ChangeEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { Search } from 'lucide-react';
+import { useComics } from '../../context/ComicsContext';
 
-interface SearchBarProps {
-  placeholder?: string;
-  value?: string;
-  onChange?: (event: ChangeEvent<HTMLInputElement>) => void;
-}
+export default function SearchBar() {
+  const { searchData } = useComics();
+  const [ search, setSearch ] = useState("");
 
-export default function SearchBar({ 
-  placeholder = "Search manga/manhwa...", 
-  value, 
-  onChange 
-}: SearchBarProps) {
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      searchData({ title: search });
+    }, 750);
+    
+    return () => clearTimeout(timer);
+  }, [search, searchData]);
 
   return (
     <div className="relative flex items-center w-full max-w-md select-none">
@@ -21,9 +22,9 @@ export default function SearchBar({
       
       <input
         type="text"
-        placeholder={placeholder}
-        value={value}
-        onChange={(e) => onChange?.(e)}
+        placeholder="Search manga/manhwa..."
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
         className="w-112.5 pl-11 pr-4 py-2.5 bg-[#282D3E] text-white text-sm rounded-lg border border-[#282D3E] placeholder-[#7F8C8D] focus:outline-none focus:border-[#E67E22]/50 focus:ring-1 focus:ring-[#E67E22]/30 transition-all duration-200"
       />
     </div>

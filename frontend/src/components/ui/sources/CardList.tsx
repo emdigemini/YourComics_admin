@@ -2,7 +2,7 @@ import { useComics } from "../../../context/ComicsContext";
 import ListItem from "./ListItem";
 
 export default function CardList() {
-  const { actionComics } = useComics();
+  const { manuallyAdded } = useComics();
   
   return (
     <div className="w-120 2xl:h-[calc(100vh-135px)] h-[40vh] bg-[#1E222F] border border-[#282D3E] rounded-xl flex flex-col">
@@ -22,7 +22,7 @@ export default function CardList() {
         [&::-webkit-scrollbar-thumb]:bg-orange-500 
         hover:[&::-webkit-scrollbar-thumb]:bg-orange-500
       ">
-        {actionComics?.data?.map((comic, index) => (
+        {manuallyAdded?.data?.map((comic, index) => (
           <ListItem key={comic.comicsId} comic={comic} rank={index + 1} />
         ))}
       </div>

@@ -37,7 +37,7 @@ export const syncComics = async (req, res) => {
     if (tag === 'all') {
       const data = await ScrapedData.find()
         .sort({ rank: 1 })
-        .select("-genres")
+        .select("-_id -genres")
         .skip(offset)
         .limit(limit)
         .lean();
@@ -73,6 +73,45 @@ export const syncComics = async (req, res) => {
     });
   } catch (err) {
     console.log("Error in syncComics controller", err);
+    res.status(500).json({ message: "Internal server error" });
+  }
+}
+
+export const searchComics = async (req, res) => {
+  try {
+    const { search } = req.query;
+    const data = await ScrapedData.find({
+      title: {
+        $regex: search,
+        $options: "i"
+      }
+    }).select("-_id -genres");
+
+    res.status(200).json(data);
+  } catch (err) {
+    console.log("Error in searchComics controller", err);
+    res.status(500).json({ message: "Internal server error" });
+  }
+}
+
+export const syncManuallyAdded = async (req, res) => {
+  try {
+    const { page } = req.query;
+    const limit = 50;
+    const offset = (page - 1) * limit;
+
+    const data = await ScrapedData.find({ manuallyAdded: true });
+
+    const result = {
+      data,
+      limit,
+      offset,
+      page,
+    }
+
+    res.status(200).json(result);
+  } catch (err) {
+    console.log("Error in syncManuallyAdded controller", err);
     res.status(500).json({ message: "Internal server error" });
   }
 }

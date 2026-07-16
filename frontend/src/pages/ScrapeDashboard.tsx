@@ -1,18 +1,15 @@
-import { useEffect, useState, type ChangeEvent } from "react"
 import LoadingState from "../components/ui/LoadingState"
 import ScrapeCard from "../components/ui/ScrapeCard"
 import SearchBar from "../components/ui/SearchBar"
 import FilterBar from "../components/ui/FilterBar"
 import { useComics } from "../context/ComicsContext"
-import type { ComicsDataType } from ".."
 
 function ScrapeDashboard() {
   const {
     tag, isLoading, comics, actionComics, 
     comedyComics, romanceComics, fantasyComics, 
-    sciFiComics, horrorComics
+    sciFiComics, horrorComics, searchComics
   } = useComics();
-  const [ fiteredData, setFilteredData ] = useState<ComicsDataType[]>([]);
 
   const data =
     tag === "action" ? actionComics :
@@ -23,24 +20,11 @@ function ScrapeDashboard() {
     tag === "horror" ? horrorComics :
     comics;
 
-  useEffect(() => {
-    if (data) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setFilteredData(data.data);
-    }
-  }, [data]);
-
-  const handleSearch = (e: ChangeEvent<HTMLInputElement>) => {
-    const search = e.target.value.toLowerCase();
-    const filter = data?.data.filter(d => d.title.toLowerCase().includes(search));
-    setFilteredData(filter ?? []);
-  }
-
   return (
     <div className="flex flex-col">
       <div className="flex items-center gap-4">
         <div className="flex w-full gap-4 flex-col 2xl:flex-row">
-          <SearchBar onChange={handleSearch} />
+          <SearchBar />
           <FilterBar />
         </div>
         <div>
@@ -61,9 +45,15 @@ function ScrapeDashboard() {
       ">
         {isLoading
           ? <LoadingState />
-          : fiteredData?.map(comic => {
+          : searchComics
+            ? searchComics?.map((comic, index) => {
+                return (
+                  <ScrapeCard key={comic.comicsId} comic={comic} index={index+1} />
+                )
+              })
+            : data?.data.map((comic, index) => {
               return (
-                <ScrapeCard key={comic.comicsId} comic={comic} />
+                <ScrapeCard key={comic.comicsId} comic={comic} index={index+1} />
               )
             })
         }

@@ -10,6 +10,7 @@ export type ComicsDataType = {
   scrapeState: string;
   chapters: number;
   readable: number;
+  manuallyAdde?: boolean;
   rank: number;
 };
 

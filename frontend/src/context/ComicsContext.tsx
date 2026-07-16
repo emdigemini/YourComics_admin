@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { ComicsType } from "..";
+import type { ComicsDataType, ComicsType } from "..";
 
 type ComicsContextType = {
   tag: string;
@@ -12,6 +12,9 @@ type ComicsContextType = {
   fantasyComics: ComicsType | null;
   sciFiComics: ComicsType | null;
   horrorComics: ComicsType | null;
+  searchComics: ComicsDataType[] | null;
+  manuallyAdded: ComicsType | null;
+  searchData: (params: { title: string }) => Promise<void>;
 };
 
 export const ComicsContext = createContext<ComicsContextType | undefined>(undefined);

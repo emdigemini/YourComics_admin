@@ -1,7 +1,7 @@
 import type { ComicsDataType } from '../..';
-import { ListRestart, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
+import { ListRestart, RefreshCw, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
 
-function ScrapeCard({ comic }: { comic: ComicsDataType }) {
+function ScrapeCard({ comic, index }: { comic: ComicsDataType, index: number }) {
   const {
     comicsId,
     title, 
@@ -11,17 +11,6 @@ function ScrapeCard({ comic }: { comic: ComicsDataType }) {
     readable,
     rank
   } = comic;
-  // const { 
-  //   title = "Unknown Manga", 
-  //   chapter = "Ch. 0", 
-  //   status = "Ongoing", 
-  //   scrapedCount = 0, 
-  //   totalImages = "0/0",
-  //   lastSynced = "Never",
-  //   scrapeState = "PENDING",
-  //   queuePosition = null,
-  //   genre = ""
-  // } = manga;
 
   const stateConfig = {
     pending: {
@@ -58,7 +47,7 @@ function ScrapeCard({ comic }: { comic: ComicsDataType }) {
       {/* Header Info: Title & Action Badge */}
       <div className="flex justify-between items-start gap-4">
         <div className="flex-1 min-w-0">
-          <h3 className="text-white font-bold text-base truncate tracking-wide">#{rank} {title}</h3>
+          <h3 className="text-white font-bold text-base truncate tracking-wide">#{index} {title}</h3>
           <div className='flex gap-4 items-center mt-1.5'>
             <p className="flex items-center uppercase text-xs text-[#7F8C8D] font-medium">
               chapter <span className="mx-1 text-[#282D3E]">•</span> <span className="text-gray-400">{status}</span>
@@ -101,17 +90,17 @@ function ScrapeCard({ comic }: { comic: ComicsDataType }) {
       {/* Footer Area: Extra Info & Interactive Buttons */}
       <div className="flex justify-between items-center mt-1 pt-2 border-t border-[#282D3E]/50">
         <span className="text-[11px] text-[#7F8C8D] font-medium">
-          Queue Pos #3
+          Ranking: #{rank}
         </span>
 
         {/* Dynamic Action Buttons base sa status */}
         <div className="flex items-center gap-2">
-          {/* {scrapeState === 'ERROR' && (
+          {scrapeState === 'ERROR' && (
             <button className="flex items-center gap-1 text-[11px] text-[#E74C3C] bg-[#4A1515]/30 hover:bg-[#4A1515]/60 border border-[#E74C3C]/20 px-2.5 py-1.5 rounded-md font-semibold cursor-pointer transition-all">
               <AlertCircle size={12} />
               View Logs
             </button>
-          )} */}
+          )}
 
           <button className={`
             flex items-center gap-1 text-[11px] px-3 py-1.5 rounded-md font-bold cursor-pointer transition-all shadow-sm
@@ -122,7 +111,7 @@ function ScrapeCard({ comic }: { comic: ComicsDataType }) {
           `}
             onClick={() => console.log(comicsId)}
           >
-            {/* <RefreshCw size={12} className={scrapeState === 'QUEUED' ? 'animate-spin' : ''} /> */}
+            <RefreshCw size={12} className={scrapeState === 'QUEUED' ? 'animate-spin' : ''} />
             {scrapeState === 'pending' ? 'Scrape' : 'Re-Sync'}
           </button>
         </div>
