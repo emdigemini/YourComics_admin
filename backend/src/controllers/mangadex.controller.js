@@ -1,0 +1,166 @@
+import axios from "axios";
+import ChapterList from "../model/ChapterList.js";
+import ChapterImage from "../model/ChapterImage.js";
+import ScrapedData from "../model/ScrapedData.js";
+
+const MANGADEX_API="https://api.mangadex.org";
+export const fetchByTags = async (req, res) => {
+  try {
+    const page = Math.min(
+      Math.max(Number(req.query.page) || 1, 1),
+      10
+    );
+    const limit = 100;
+    const offset = (page - 1) * limit;
+
+    const params = {
+      "order[followedCount]": "desc",
+      limit,
+      offset,
+    };
+
+    const { data } = await axios.get(`${MANGADEX_API}/manga`, {
+      params
+    });
+
+    const result = await Promise.all(
+      data.data.map(async (manga, index) => {
+        const attrs = manga.attributes;
+        const altEnTitle = attrs.altTitles.find(t => t.en)?.en;
+        const title = attrs.title.en || altEnTitle
+          || attrs.title["ja-ro"] || attrs.title["ko-ro"];
+        const mangaId = manga.id;
+        const status = attrs.status;
+        
+        const hasChapters = await ChapterList.exists({ comicsId: mangaId });
+        const hasImages = await ChapterImage.exists({ comicsId: mangaId });
+
+        let isScraped = false;
+        let chapters = 0;
+        if (hasChapters) {
+          isScraped = true;
+          chapters = await ChapterList.countDocuments({ comicsId: mangaId });
+        }
+
+        let readable = 0;
+        if (hasImages) {
+          readable = await ChapterImage.countDocuments({ comicsId: mangaId });
+        }
+
+        const genres = attrs.tags
+          .filter(tag => tag.attributes.group === "genre")
+          .map(tag => tag.attributes.name.en.toLowerCase());
+
+        return {
+          comicsId: mangaId,
+          title, 
+          status,
+          genres,
+          isScraped,
+          scrapeState: isScraped ? "" : "pending",
+          chapters,
+          readable,
+          rank: offset + index + 1
+        };
+      })
+    );
+
+    const operations = result.map((comic) => ({
+      updateOne: {
+        filter: {
+          comicsId: comic.comicsId,
+        },
+        update: {
+          $set: comic,
+        },
+        upsert: true,
+      },
+    }));
+
+    const bulkResult = await ScrapedData.bulkWrite(operations);
+    const newAdded = bulkResult.upsertedCount;
+    const updated = bulkResult.modifiedCount;
+    const total = await ScrapedData.countDocuments();
+
+    res.json({
+      result: { total, newAdded, updated },
+      limit,
+      offset,
+      page
+    });
+  } catch (err) {
+    console.error("fetchByTags error:", err.message);
+    res.status(500).json({ message: `Failed to fetch ${req.query.tag} comics` });
+  }
+}
+
+export const fetchById = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const isExists = await ScrapedData.findOne({ comicsId: id });
+
+    if (isExists)
+      return res.status(400).json({ message: "This manga or manhwa already exists in the database." });
+
+    const { data } = await axios.get(`${MANGADEX_API}/manga/${id}`, {
+      params: {
+        "includes[]": ["cover_art"]
+      }
+    });
+
+    const attrs = data.data.attributes;
+    const altEnTitle = attrs.altTitles.find(t => t.en)?.en;
+    const title = attrs.title.en || altEnTitle
+      || attrs.title["ja-ro"] || attrs.title["ko-ro"];
+    const status = attrs.status;
+    
+    const hasChapters = await ChapterList.exists({ comicsId: id });
+    const hasImages = await ChapterImage.exists({ comicsId: id });
+
+    let isScraped = false;
+    let chapters = 0;
+    if (hasChapters) {
+      isScraped = true;
+      chapters = await ChapterList.countDocuments({ comicsId: id });
+    }
+
+    let readable = 0;
+    if (hasImages) {
+      readable = await ChapterImage.countDocuments({ comicsId: id });
+    }
+
+    const scrapedDataCounts = await ScrapedData.countDocuments();
+
+    const genres = attrs.tags
+      .filter(tag => tag.attributes.group === "genre")
+      .map(tag => tag.attributes.name.en.toLowerCase());
+
+    const result = {
+      comicsId: id,
+      title, 
+      status,
+      genres,
+      isScraped,
+      scrapeState: isScraped ? "" : "pending",
+      chapters,
+      readable,
+      rank: scrapedDataCounts + 1,
+      customAdded: true
+    };
+
+    await ScrapedData.findOneAndUpdate(
+      { comicsId: id },
+      result,
+      {
+        upsert: true,
+        returnDocument: 'after'
+      }
+    )
+
+    res.json(result);
+  } catch (err) {
+    console.error("fetchById error:", err.message);
+    res.status(500).json({ message: `Failed to fetch this id ${req.params.id}` });
+  }
+}
