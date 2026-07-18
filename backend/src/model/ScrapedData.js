@@ -7,7 +7,14 @@ const scrapedSchema = new mongoose.Schema({
   },
   title: String,
   status: String,
+  description: String,
+  coverUrl: {
+    type: String,
+    default: '',
+  },
   genres: [String],
+  themes: [String],
+  contentWarnings: [String],
   isScraped: {
     type: Boolean,
     default: false
@@ -27,6 +34,10 @@ const scrapedSchema = new mongoose.Schema({
   manuallyAdded: {
     type: Boolean,
     default: false
+  },
+  isRecommended: {
+    type: Boolean,
+    default: false,
   },
   rank: Number
 }, { timestamps: true });

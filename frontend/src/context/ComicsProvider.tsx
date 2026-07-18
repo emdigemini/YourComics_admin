@@ -16,6 +16,8 @@ function ComicsProvider({ children }: Props) {
   const [ horrorComics, setHorrorComics ] = useState<ComicsType | null>(null);
   const [ searchComics, setSearchComics ] = useState<ComicsDataType[] | null>(null);
   const [ manuallyAdded, setManuallyAdded ] = useState<ComicsType | null>(null);
+  const [ scrapedComics, setScrapedComics ] = useState<ComicsType | null>(null);
+  const [ pendingComics, setPendingComics ] = useState<ComicsType | null>(null);
 
   const fetchComicsByCat = useCallback(async ({
     tag,
@@ -31,6 +33,8 @@ function ComicsProvider({ children }: Props) {
       fantasy: fantasyComics,
       "sci-fi": sciFiComics,
       horror: horrorComics,
+      scraped: scrapedComics,
+      pending: pendingComics,
       all: comics,
     }[tag];
 
@@ -48,6 +52,8 @@ function ComicsProvider({ children }: Props) {
         },
       });
 
+      console.log(tag)
+
       const tagName = res.data.tag;
 
       if (tagName === "action") {
@@ -62,6 +68,10 @@ function ComicsProvider({ children }: Props) {
         setSciFiComics(res.data);
       } else if (tagName === "horror") {
         setHorrorComics(res.data);
+      } else if (tagName === "pending") {
+        setPendingComics(res.data);
+      } else if (tagName === "scraped") {
+        setScrapedComics(res.data);
       } else {
         setComics(res.data);
       }
@@ -70,7 +80,7 @@ function ComicsProvider({ children }: Props) {
     } finally {
       setIsLoading(false);
     }
-  }, [actionComics, comedyComics, comics, fantasyComics, horrorComics, romanceComics, sciFiComics]);
+  }, [actionComics, comedyComics, comics, fantasyComics, horrorComics, romanceComics, sciFiComics, scrapedComics, pendingComics]);
 
   const searchData = useCallback(async ({ title }: { title: string }) => {
     if (!title.trim()) return setSearchComics(null);
@@ -86,7 +96,10 @@ function ComicsProvider({ children }: Props) {
     }
   }, []);
 
-  const fetchManuallyAdded = async ({ page }: { page: number }) => {
+  const fetchManuallyAdded = useCallback(async ({ page }: { page: number }) => {
+    if(manuallyAdded)
+      return;
+
     try {
       setIsLoading(true);
       const res = await axios.get(`${based_url}/comics/manually-added?page=${page}`); 
@@ -96,7 +109,7 @@ function ComicsProvider({ children }: Props) {
     } finally {
       setIsLoading(false);
     }
-  }
+  }, [manuallyAdded]);
 
   useEffect(() => {
     async function syncComics() {
@@ -104,10 +117,10 @@ function ComicsProvider({ children }: Props) {
       await fetchManuallyAdded({ page: 1 });
     };
     syncComics();
-  }, [fetchComicsByCat, tag]);
+  }, [fetchComicsByCat, fetchManuallyAdded, tag]);
 
   return (
-    <ComicsContext.Provider value={{ tag, setTag, isLoading, comics, actionComics, comedyComics, romanceComics, fantasyComics, sciFiComics, horrorComics, searchComics, manuallyAdded, searchData }}>
+    <ComicsContext.Provider value={{ tag, setTag, isLoading, comics, actionComics, comedyComics, romanceComics, fantasyComics, sciFiComics, horrorComics, searchComics, manuallyAdded, scrapedComics, pendingComics, searchData }}>
       {children}
     </ComicsContext.Provider>
   )

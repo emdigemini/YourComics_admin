@@ -6,11 +6,13 @@ export type ComicsDataType = {
   comicsId: string;
   title: string;
   status: string;
+  coverUrl?: string;
   isScraped: boolean;
   scrapeState: string;
   chapters: number;
   readable: number;
-  manuallyAdde?: boolean;
+  manuallyAdded?: boolean;
+  isRecommended?: boolean;
   rank: number;
 };
 

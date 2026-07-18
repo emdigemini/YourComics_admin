@@ -8,6 +8,8 @@ const filters = [
   "Fantasy",
   "Sci-Fi",
   "Horror",
+  "Scraped",
+  "Pending"
 ];
 
 export default function FilterBar() {

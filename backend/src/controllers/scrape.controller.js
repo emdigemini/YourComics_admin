@@ -37,7 +37,45 @@ export const syncComics = async (req, res) => {
     if (tag === 'all') {
       const data = await ScrapedData.find()
         .sort({ rank: 1 })
-        .select("-_id -genres")
+        .select("-_id -genres -themes -contentWarnings")
+        .skip(offset)
+        .limit(limit)
+        .lean();
+      if (data.length === 0) {
+        return res.status(404).json({ message: "No comics found." });
+      };
+      return res.status(200).json({
+        data,
+        limit,
+        offset,
+        page,
+        tag
+      });
+    };
+
+    if (tag === 'pending') {
+      const data = await ScrapedData.find({ isScraped: false })
+        .sort({ rank: 1 })
+        .select("-_id -genres -themes -contentWarnings")
+        .skip(offset)
+        .limit(limit)
+        .lean();
+      if (data.length === 0) {
+        return res.status(404).json({ message: "No comics found." });
+      };
+      return res.status(200).json({
+        data,
+        limit,
+        offset,
+        page,
+        tag
+      });
+    };
+
+    if (tag === 'scraped') {
+      const data = await ScrapedData.find({ isScraped: true })
+        .sort({ rank: 1 })
+        .select("-_id -genres -themes -contentWarnings")
         .skip(offset)
         .limit(limit)
         .lean();

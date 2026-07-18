@@ -14,6 +14,8 @@ type ComicsContextType = {
   horrorComics: ComicsType | null;
   searchComics: ComicsDataType[] | null;
   manuallyAdded: ComicsType | null;
+  scrapedComics: ComicsType | null;
+  pendingComics: ComicsType | null;
   searchData: (params: { title: string }) => Promise<void>;
 };
 

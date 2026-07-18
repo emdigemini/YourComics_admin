@@ -8,13 +8,14 @@ export const fetchByTags = async (req, res) => {
   try {
     const page = Math.min(
       Math.max(Number(req.query.page) || 1, 1),
-      10
+      20
     );
     const limit = 100;
     const offset = (page - 1) * limit;
 
     const params = {
       "order[followedCount]": "desc",
+      "includes[]": ["cover_art"],
       limit,
       offset,
     };
@@ -31,7 +32,13 @@ export const fetchByTags = async (req, res) => {
           || attrs.title["ja-ro"] || attrs.title["ko-ro"];
         const mangaId = manga.id;
         const status = attrs.status;
-        
+        const description = attrs.description?.en || null;
+
+        const coverArt = manga.relationships.
+        find((r) => r.type === "cover_art" );
+        const coverFileName = coverArt?.attributes?.fileName || null;
+        const coverUrl = `https://uploads.mangadex.org/covers/${manga.id}/${coverFileName}`;
+          
         const hasChapters = await ChapterList.exists({ comicsId: mangaId });
         const hasImages = await ChapterImage.exists({ comicsId: mangaId });
 
@@ -47,15 +54,20 @@ export const fetchByTags = async (req, res) => {
           readable = await ChapterImage.countDocuments({ comicsId: mangaId });
         }
 
-        const genres = attrs.tags
-          .filter(tag => tag.attributes.group === "genre")
-          .map(tag => tag.attributes.name.en.toLowerCase());
+        const getTagsByGroup = (group) =>
+          attrs.tags
+            .filter((tag) => tag.attributes.group === group)
+            .map((tag) => tag.attributes.name.en.toLowerCase());
 
         return {
           comicsId: mangaId,
           title, 
           status,
-          genres,
+          description,
+          coverUrl,
+          genres: getTagsByGroup("genre"),
+          themes: getTagsByGroup("theme"),
+          contentWarnings: getTagsByGroup("content"),
           isScraped,
           scrapeState: isScraped ? "" : "pending",
           chapters,
@@ -114,6 +126,12 @@ export const fetchById = async (req, res) => {
     const title = attrs.title.en || altEnTitle
       || attrs.title["ja-ro"] || attrs.title["ko-ro"];
     const status = attrs.status;
+    const description = attrs.description?.en || null;
+
+    const coverArt = data.data.relationships.
+    find((r) => r.type === "cover_art" );
+    const coverFileName = coverArt?.attributes?.fileName || null;
+    const coverUrl = `https://uploads.mangadex.org/covers/${data.data.id}/${coverFileName}`;
     
     const hasChapters = await ChapterList.exists({ comicsId: id });
     const hasImages = await ChapterImage.exists({ comicsId: id });
@@ -132,21 +150,26 @@ export const fetchById = async (req, res) => {
 
     const scrapedDataCounts = await ScrapedData.countDocuments();
 
-    const genres = attrs.tags
-      .filter(tag => tag.attributes.group === "genre")
-      .map(tag => tag.attributes.name.en.toLowerCase());
+    const getTagsByGroup = (group) =>
+      attrs.tags
+        .filter((tag) => tag.attributes.group === group)
+        .map((tag) => tag.attributes.name.en.toLowerCase());
 
     const result = {
       comicsId: id,
       title, 
       status,
-      genres,
+      description,
+      coverUrl,
+      genres: getTagsByGroup("genre"),
+      themes: getTagsByGroup("theme"),
+      contentWarnings: getTagsByGroup("content"),
       isScraped,
       scrapeState: isScraped ? "" : "pending",
       chapters,
       readable,
       rank: scrapedDataCounts + 1,
-      manuallyAdded: true
+      manuallyAdded: true,
     };
 
     await ScrapedData.findOneAndUpdate(

@@ -8,7 +8,7 @@ function ScrapeDashboard() {
   const {
     tag, isLoading, comics, actionComics, 
     comedyComics, romanceComics, fantasyComics, 
-    sciFiComics, horrorComics, searchComics
+    sciFiComics, horrorComics, searchComics, scrapedComics, pendingComics
   } = useComics();
 
   const data =
@@ -18,6 +18,8 @@ function ScrapeDashboard() {
     tag === "fantasy" ? fantasyComics :
     tag === "sci-fi" ? sciFiComics :
     tag === "horror" ? horrorComics :
+    tag === "scraped" ? scrapedComics :
+    tag === "pending" ? pendingComics :
     comics;
 
   return (

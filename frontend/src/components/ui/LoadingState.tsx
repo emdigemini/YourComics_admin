@@ -1,7 +1,11 @@
+import { useComics } from "../../context/ComicsContext";
+
 export default function LoadingState() {
+  const { isLoading } = useComics();
+  if (!isLoading) return;
+
   return (
     <div className="flex items-center justify-center gap-3 p-4 text-slate-500 font-medium">
-      {/* Spinning Ring */}
       <svg 
         className="animate-spin h-5 w-5 text-indigo-500" 
         xmlns="http://www.w3.org/2000/svg" 

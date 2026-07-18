@@ -3,6 +3,9 @@ import express from "express";
 import cors from "cors";
 import scrapeRoutes from "./routes/scrape.routes.js";
 import mangaDex from "./routes/mangadex.routes.js";
+import { EventEmitter } from "node:events";
+
+EventEmitter.defaultMaxListeners = 20;
 
 const app = express();
 app.use(express.json());
