@@ -47,7 +47,11 @@ function ScrapeDashboard() {
       ">
         {isLoading
           ? <LoadingState />
-          : searchComics
+          : searchComics?.length === 0 
+          ? <NoComicsFound isSearch={true} />
+          : (!data || data?.data.length === 0)
+            ? <NoComicsFound />
+            : searchComics
             ? searchComics?.map((comic, index) => {
                 return (
                   <ScrapeCard key={comic.comicsId} comic={comic} index={index+1} />
@@ -64,4 +68,22 @@ function ScrapeDashboard() {
   )
 }
 
+function NoComicsFound({ isSearch = false }: { isSearch?: boolean; }) {
+  return (
+    <div className="flex flex-col items-center justify-center text-center p-8 my-12 max-w-md mx-auto">
+      
+      <h3 className="text-xl font-bold text-gray-800 dark:text-zinc-200 mb-2">
+        {isSearch ? "No Comics Found." : "No Content Yet."}
+      </h3>
+
+      <p className="text-gray-500 dark:text-zinc-400 text-sm mb-6 leading-relaxed">
+        {isSearch 
+          ? "Try checking the spelling or searching for a different title or character." 
+          : "The server might be offline, or there is currently no data to fetch. Please try refreshing or checking back later."
+        }
+      </p>
+
+    </div>
+  );
+}
 export default ScrapeDashboard

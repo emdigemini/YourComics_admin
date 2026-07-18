@@ -44,7 +44,6 @@ function ScrapeCard({ comic, index }: { comic: ComicsDataType, index: number }) 
   return (
     <div className={`w-full max-w-md bg-[#1E222F] border rounded-xl p-4 transition-all duration-200 hover:border-[#282D3E] hover:shadow-lg flex flex-col gap-3 select-none ${currentState.bg}`}>
       
-      {/* Header Info: Title & Action Badge */}
       <div className="flex justify-between items-start gap-4">
         <div className="flex-1 min-w-0">
           <h3 className="text-white font-bold text-base truncate tracking-wide">#{index} {title}</h3>
@@ -63,14 +62,12 @@ function ScrapeCard({ comic, index }: { comic: ComicsDataType, index: number }) 
           </div>
         </div>
         
-        {/* State Badge */}
         <div className={`flex items-center gap-1.5 px-2 py-1 rounded border text-[10px] font-bold tracking-wider ${currentState.badge}`}>
           {currentState.icon}
           {currentState.text}
         </div>
       </div>
 
-      {/* Meta Specs Area */}
       <div className="grid grid-cols-3 gap-2 bg-[#161922] p-3 rounded-lg border border-[#282D3E]/30 text-xs">
         <div className="flex flex-col gap-0.5">
           <span className="text-[#7F8C8D] text-[10px] uppercase font-semibold tracking-wider">Chapters</span>
@@ -87,13 +84,11 @@ function ScrapeCard({ comic, index }: { comic: ComicsDataType, index: number }) 
         </div>
       </div>
 
-      {/* Footer Area: Extra Info & Interactive Buttons */}
       <div className="flex justify-between items-center mt-1 pt-2 border-t border-[#282D3E]/50">
         <span className="text-[11px] text-[#7F8C8D] font-medium">
           Ranking: #{rank}
         </span>
 
-        {/* Dynamic Action Buttons base sa status */}
         <div className="flex items-center gap-2">
           {scrapeState === 'ERROR' && (
             <button className="flex items-center gap-1 text-[11px] text-[#E74C3C] bg-[#4A1515]/30 hover:bg-[#4A1515]/60 border border-[#E74C3C]/20 px-2.5 py-1.5 rounded-md font-semibold cursor-pointer transition-all">

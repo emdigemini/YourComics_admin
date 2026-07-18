@@ -24,7 +24,7 @@ export default function Recommendations() {
         hover:[&::-webkit-scrollbar-thumb]:bg-orange-500
       ">
         {actionComics?.data?.slice(0, limit).map((comic, index) => (
-          <ListItem key={comic.comicsId} comic={comic} rank={index + 1} />
+          <ListItem key={comic.comicsId} comic={comic} index={index + 1} />
         ))}
       </div>
     </div>

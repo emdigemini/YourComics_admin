@@ -34,65 +34,45 @@ export const syncComics = async (req, res) => {
     const page = req.query.page;
     const limit = 50;
     const offset = (page - 1) * limit;
-    if (tag === 'all') {
-      const data = await ScrapedData.find()
+
+    const getScrapedData = async (filter = {}) => {
+      const data = await ScrapedData.find(filter)
         .sort({ rank: 1 })
         .select("-_id -genres -themes -contentWarnings")
         .skip(offset)
         .limit(limit)
         .lean();
+
       if (data.length === 0) {
         return res.status(404).json({ message: "No comics found." });
-      };
+      }
+
       return res.status(200).json({
         data,
         limit,
         offset,
         page,
-        tag
+        tag,
       });
     };
 
-    if (tag === 'pending') {
-      const data = await ScrapedData.find({ isScraped: false })
-        .sort({ rank: 1 })
-        .select("-_id -genres -themes -contentWarnings")
-        .skip(offset)
-        .limit(limit)
-        .lean();
-      if (data.length === 0) {
-        return res.status(404).json({ message: "No comics found." });
-      };
-      return res.status(200).json({
-        data,
-        limit,
-        offset,
-        page,
-        tag
-      });
-    };
+    if (tag === "all") {
+      return getScrapedData();
+    }
 
-    if (tag === 'scraped') {
-      const data = await ScrapedData.find({ isScraped: true })
-        .sort({ rank: 1 })
-        .select("-_id -genres -themes -contentWarnings")
-        .skip(offset)
-        .limit(limit)
-        .lean();
-      if (data.length === 0) {
-        return res.status(404).json({ message: "No comics found." });
-      };
-      return res.status(200).json({
-        data,
-        limit,
-        offset,
-        page,
-        tag
-      });
-    };
+    if (tag === "pending") {
+      return getScrapedData({ isScraped: false });
+    }
 
-    const data = await ScrapedData.find({ genres: tag })
-      .sort({ rank: 1 })
+    if (tag === "scraped") {
+      return getScrapedData({ isScraped: true });
+    }
+
+    const data = await ScrapedData.find({
+      $expr: {
+        $in: [tag, { $slice: ["$genres", 2] }]
+      }
+    }).sort({ rank: 1 })
       .select("-genres")
       .skip(offset)
       .limit(limit)

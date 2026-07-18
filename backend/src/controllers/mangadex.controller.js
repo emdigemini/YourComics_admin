@@ -108,80 +108,92 @@ export const fetchByTags = async (req, res) => {
 
 export const fetchById = async (req, res) => {
   try {
-    const { id } = req.params;
+    const { ids } = req.body;
 
-    const isExists = await ScrapedData.findOne({ comicsId: id });
+    const existing = await ScrapedData.find({
+      comicsId: { $in: ids }
+    }).select("comicsId -_id");
 
-    if (isExists)
-      return res.status(400).json({ message: "This manga or manhwa already exists in the database." });
+    const existingIds = existing.map(item => item.comicsId);
 
-    const { data } = await axios.get(`${MANGADEX_API}/manga/${id}`, {
-      params: {
-        "includes[]": ["cover_art"]
-      }
+    const notExistingIds = ids.filter(id => !existingIds.includes(id));
+
+    const result = await Promise.all(
+      notExistingIds.map(async (id) => {
+        const { data } = await axios.get(`${MANGADEX_API}/manga/${id}`, {
+          params: {
+            "includes[]": ["cover_art"]
+          }
+        });
+
+        const attrs = data.data.attributes;
+
+        const altEnTitle = attrs.altTitles.find(t => t.en)?.en;
+        const title =
+          attrs.title.en ||
+          altEnTitle ||
+          attrs.title["ja-ro"] ||
+          attrs.title["ko-ro"];
+
+        const coverArt = data.data.relationships.find(
+          r => r.type === "cover_art"
+        );
+
+        const coverUrl = `https://uploads.mangadex.org/covers/${data.data.id}/${coverArt?.attributes?.fileName}`;
+
+        const hasChapters = await ChapterList.exists({ comicsId: id });
+        const hasImages = await ChapterImage.exists({ comicsId: id });
+
+        const chapters = hasChapters
+          ? await ChapterList.countDocuments({ comicsId: id })
+          : 0;
+
+        const readable = hasImages
+          ? await ChapterImage.countDocuments({ comicsId: id })
+          : 0;
+
+        const scrapedDataCounts = await ScrapedData.countDocuments();
+
+        const getTagsByGroup = (group) =>
+          attrs.tags
+            .filter(tag => tag.attributes.group === group)
+            .map(tag => tag.attributes.name.en.toLowerCase());
+
+        const result = {
+          comicsId: id,
+          title,
+          status: attrs.status,
+          description: attrs.description?.en || null,
+          coverUrl,
+          genres: getTagsByGroup("genre"),
+          themes: getTagsByGroup("theme"),
+          contentWarnings: getTagsByGroup("content"),
+          isScraped: !!hasChapters,
+          scrapeState: hasChapters ? "" : "pending",
+          chapters,
+          readable,
+          rank: scrapedDataCounts + 1,
+          manuallyAdded: true,
+        };
+
+        await ScrapedData.findOneAndUpdate(
+          { comicsId: id },
+          result,
+          {
+            upsert: true,
+            new: true,
+          }
+        );
+
+        return result;
+      })
+    );
+
+    res.json({
+      message: `Successfully added: [${notExistingIds}]. 
+      Existed already: [${existingIds}]
+      `
     });
-
-    const attrs = data.data.attributes;
-    const altEnTitle = attrs.altTitles.find(t => t.en)?.en;
-    const title = attrs.title.en || altEnTitle
-      || attrs.title["ja-ro"] || attrs.title["ko-ro"];
-    const status = attrs.status;
-    const description = attrs.description?.en || null;
-
-    const coverArt = data.data.relationships.
-    find((r) => r.type === "cover_art" );
-    const coverFileName = coverArt?.attributes?.fileName || null;
-    const coverUrl = `https://uploads.mangadex.org/covers/${data.data.id}/${coverFileName}`;
-    
-    const hasChapters = await ChapterList.exists({ comicsId: id });
-    const hasImages = await ChapterImage.exists({ comicsId: id });
-
-    let isScraped = false;
-    let chapters = 0;
-    if (hasChapters) {
-      isScraped = true;
-      chapters = await ChapterList.countDocuments({ comicsId: id });
-    }
-
-    let readable = 0;
-    if (hasImages) {
-      readable = await ChapterImage.countDocuments({ comicsId: id });
-    }
-
-    const scrapedDataCounts = await ScrapedData.countDocuments();
-
-    const getTagsByGroup = (group) =>
-      attrs.tags
-        .filter((tag) => tag.attributes.group === group)
-        .map((tag) => tag.attributes.name.en.toLowerCase());
-
-    const result = {
-      comicsId: id,
-      title, 
-      status,
-      description,
-      coverUrl,
-      genres: getTagsByGroup("genre"),
-      themes: getTagsByGroup("theme"),
-      contentWarnings: getTagsByGroup("content"),
-      isScraped,
-      scrapeState: isScraped ? "" : "pending",
-      chapters,
-      readable,
-      rank: scrapedDataCounts + 1,
-      manuallyAdded: true,
-    };
-
-    await ScrapedData.findOneAndUpdate(
-      { comicsId: id },
-      result,
-      {
-        upsert: true,
-        returnDocument: 'after'
-      }
-    )
-
-    res.json(result);
   } catch (err) {
     console.error("fetchById error:", err.message);
     res.status(500).json({ message: `Failed to fetch this id ${req.params.id}` });
