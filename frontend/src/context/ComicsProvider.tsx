@@ -18,6 +18,7 @@ function ComicsProvider({ children }: Props) {
   const [ manuallyAdded, setManuallyAdded ] = useState<ComicsType | null>(null);
   const [ scrapedComics, setScrapedComics ] = useState<ComicsType | null>(null);
   const [ pendingComics, setPendingComics ] = useState<ComicsType | null>(null);
+  const [ recoComics, setRecoComics ] = useState<ComicsDataType[]>([]);
 
   const fetchComicsByCat = useCallback(async ({
     tag,
@@ -110,16 +111,29 @@ function ComicsProvider({ children }: Props) {
     }
   }, []);
 
+  const fetchRecommendations = async () => {
+    try {
+      setIsLoading(true);
+      const res = await axios.get(`${based_url}/comics/recommendations`);
+      setRecoComics(res.data.result);
+    } catch (err) {
+      console.error("Failed to fetch comics in recommendations:", err);
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
   useEffect(() => {
     async function syncComics() {
       await fetchComicsByCat({ tag, page: 1 });
       await fetchManuallyAdded({ page: 1, reload: true });
+      await fetchRecommendations();
     };
     syncComics();
   }, [fetchComicsByCat, fetchManuallyAdded, tag]);
 
   return (
-    <ComicsContext.Provider value={{ tag, setTag, setIsLoading, isLoading, comics, actionComics, comedyComics, romanceComics, fantasyComics, sciFiComics, horrorComics, searchComics, manuallyAdded, scrapedComics, pendingComics, searchData, fetchManuallyAdded }}>
+    <ComicsContext.Provider value={{ tag, setTag, setIsLoading, isLoading, comics, actionComics, comedyComics, romanceComics, fantasyComics, sciFiComics, horrorComics, searchComics, manuallyAdded, scrapedComics, pendingComics, recoComics, searchData, fetchManuallyAdded, fetchRecommendations }}>
       {children}
     </ComicsContext.Provider>
   )

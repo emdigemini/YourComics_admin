@@ -10,8 +10,14 @@ interface ErrorResponse {
   message: string;
 }
 
-export default function ListItem({ comic, index }: { comic: ComicsDataType, index: number }) {
-  const { fetchManuallyAdded } = useComics();
+interface ItemProps {
+  comic: ComicsDataType;
+  index: number;
+  isRecommendation: boolean;
+}
+
+export default function ListItem({ comic, index, isRecommendation }: ItemProps) {
+  const { fetchManuallyAdded, fetchRecommendations } = useComics();
   const [deleteModal, setDeleteModal] = useState(""); 
   const { comicsId, title, status, chapters, readable, rank } = comic;
 
@@ -28,6 +34,15 @@ export default function ListItem({ comic, index }: { comic: ComicsDataType, inde
       } else {
         toast.error("An unexpected error occurred.");
       }
+    }
+  }
+
+  const toggleRecommendation = async () => {
+    try {
+      await axios.patch(`${based_url}/comics/recommendations/${comicsId}/toggle`);
+      fetchRecommendations();
+    } catch (err) {
+      console.error("Failed to toggle recommendations:", err);
     }
   }
 
@@ -59,7 +74,13 @@ export default function ListItem({ comic, index }: { comic: ComicsDataType, inde
           </button>
           <button 
             className="text-xs font-medium text-white bg-rose-600 hover:bg-rose-500 active:bg-rose-700 transition-colors py-1.5 px-3 rounded-md cursor-pointer"
-            onClick={() => setDeleteModal(comicsId)}
+            onClick={() => {
+              if (isRecommendation) {
+                toggleRecommendation();
+              } else {
+                setDeleteModal(comicsId);
+              }
+            }}
           >
             Remove
           </button>

@@ -40,7 +40,7 @@ export const syncComics = async (req, res) => {
     const getScrapedData = async (filter = {}) => {
       const data = await ScrapedData.find(filter)
         .sort({ rank: 1 })
-        .select("-_id -genres -themes -contentWarnings")
+        .select("-_id -genres -themes -contentWarnings -coverUrl")
         .skip(offset)
         .limit(limit)
         .lean();
@@ -105,7 +105,8 @@ export const searchComics = async (req, res) => {
         $regex: search,
         $options: "i"
       }
-    }).select("-_id -genres");
+    })
+    .select("-_id -genres -themes -contentWarnings -coverUrl");
 
     res.status(200).json(data);
   } catch (err) {
@@ -121,6 +122,7 @@ export const syncManuallyAdded = async (req, res) => {
     const offset = (page - 1) * limit;
 
     const data = await ScrapedData.find({ manuallyAdded: true })
+      .select("-_id -genres -themes -contentWarnings -coverUrl")
       .sort({ rank: 1 });
 
     const result = {
@@ -156,18 +158,56 @@ export const deleteComics = async (req, res) => {
 export const fetchDetails = async (req, res) => {
   try {
     const { comicsId } = req.params;
+    const comics = await ScrapedData.findOne({ comicsId })
+      .select("-_id -genres -themes -contentWarnings -coverUrl");
     const chapters = await ChapterList.find({ comicsId })
-      .select("-_id chapterId chapter title");
+      .select("-_id chapterId chapter title")
+      .sort({ chapter: 1 });
     const readable = await ChapterImage.find({ comicsId })
-      .select("-_id chapterId");
+      .select("-_id chapterId")
+      .sort({ chapter: 1 });
     
     const result = {
+      comics,
       chapters, 
       readable
     }
     res.status(200).json(result);
   } catch (err) {
     console.log("Error in fetchDetails controller", err);
+    res.status(500).json({ message: "Internal server error" });
+  }
+}
+
+export const toggleRecommendation = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const isExists = await ScrapedData.findOne({ comicsId: id });
+
+    if (!isExists) 
+      return res.status(404).json({ message: "Manga/Manhwa not found." });
+
+    const comics = await ScrapedData.findOneAndUpdate(
+      { comicsId: isExists.comicsId },
+      { isRecommended: !isExists.isRecommended },
+      { returnDocument: 'after' }
+    );
+
+    res.status(200).json({comics});
+  } catch (err) {
+    console.log("Error in addToRecommendations controller", err);
+    res.status(500).json({ message: "Internal server error" });
+  }
+}
+
+export const syncRecommendations = async (req, res) => {
+  try {
+    const result = await ScrapedData.find({ isRecommended: true })
+      .select("-_id -genres -themes -contentWarnings -coverUrl");
+
+    res.status(200).json({ result });
+  } catch (err) {
+    console.log("Error in syncRecommendations controller", err);
     res.status(500).json({ message: "Internal server error" });
   }
 }

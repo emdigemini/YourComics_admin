@@ -25,8 +25,8 @@ function ScrapeDashboard() {
     tag === "pending" ? pendingComics :
     comics;
 
-  const selectedComic =
-    data?.data.find(comic => comic.comicsId === viewDetails) || null;
+  const comicsId =
+    data?.data.find(comic => comic.comicsId === viewDetails)?.comicsId || null;
 
   return (
     <div className="flex flex-col">
@@ -80,8 +80,8 @@ function ScrapeDashboard() {
             })
         }
       </div>
-        {selectedComic && (
-          <Details comic={selectedComic} onClose={() => setViewDetails("")} />
+        {comicsId && (
+          <Details comicsId={comicsId} onClose={() => setViewDetails("")} />
         )}
     </div>
   )

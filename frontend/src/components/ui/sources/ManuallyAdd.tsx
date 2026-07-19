@@ -32,7 +32,12 @@ export default function ManuallyAdd() {
           hover:[&::-webkit-scrollbar-thumb]:bg-orange-500
         ">
           {manuallyAdded?.data?.map((comic, index) => (
-            <ListItem key={comic.comicsId} comic={comic} index={index + 1} />
+            <ListItem 
+              key={comic.comicsId} 
+              comic={comic} 
+              index={index + 1}
+              isRecommendation={false}
+            />
           ))}
         </div>
       </div>

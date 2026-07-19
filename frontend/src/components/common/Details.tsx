@@ -14,8 +14,8 @@ interface isReadableDetails {
   chapterId: string
 }
 
-export default function Details({ comic, onClose }: { comic: ComicsDataType, onClose: () => void }) {
-  const { comicsId, title, status, chapters, readable } = comic;
+export default function Details({ comicsId, onClose }: { comicsId: string,onClose: () => void }) {
+  const [comic, setComic] = useState<ComicsDataType | null>(null);
   const [chapter, setChapter] = useState<ChapterDetails[]>([]);
   const [isReadable, setIsReadable] = useState<isReadableDetails[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -24,6 +24,7 @@ export default function Details({ comic, onClose }: { comic: ComicsDataType, onC
     try {
       setIsLoading(true);
       const res = await axios.get(`${based_url}/comics/details/${comicsId}`);
+      setComic(res.data.comics);
       setChapter(res.data.chapters);
       setIsReadable(res.data.readable);
     } catch (err) {
@@ -33,17 +34,26 @@ export default function Details({ comic, onClose }: { comic: ComicsDataType, onC
     }
   }, [comicsId]);
 
+  const toggleRecommendation = async ({ comicsId }: { comicsId: string }) => {
+    try {
+      const res = await axios.patch(`${based_url}/comics/recommendations/${comicsId}/toggle`);
+      setComic(res.data.comics);
+    } catch (err) {
+      console.error("Failed to fetch selected details:", err);
+    }
+  }
 
   useEffect(() => {
+  if (!comicsId) return;
     async function load() {
       await fetchDetails();
     };
     load();
-  }, [comic, fetchDetails]);
+  }, [comicsId, fetchDetails]);
 
-  console.log('chapter: ', chapter);
-  console.log('isReadable: ', isReadable);
+  if (!comic) return;
 
+  const { title, status, chapters, readable, isRecommended } = comic;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/10"
       onClick={onClose}
@@ -54,9 +64,23 @@ export default function Details({ comic, onClose }: { comic: ComicsDataType, onC
 
         {/* Header */}
         <div className="border-b border-zinc-700 px-6 py-5">
-          <h2 className="text-2xl font-bold text-white">
-            {title}
-          </h2>
+          <div className="flex items-center justify-between">
+            <h2 className="text-2xl font-bold text-white">
+              {title}
+            </h2>
+            <button
+              className={`h-10 whitespace-nowrap rounded-lg px-4 py-2 font-semibold text-white shadow transition-all duration-200 active:scale-95 cursor-pointer ${
+                isRecommended
+                  ? "bg-red-600 hover:bg-red-700"
+                  : "bg-emerald-600 hover:bg-emerald-700"
+              }`}
+              onClick={() => toggleRecommendation({ comicsId: comic.comicsId })}
+            >
+              {isRecommended
+                ? "Remove from Recommendations"
+                : "Add to Recommendations"}
+            </button>
+          </div>
 
           <p className="mt-1 text-sm uppercase tracking-[0.2em] text-zinc-400">
             {status}

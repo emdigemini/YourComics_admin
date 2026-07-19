@@ -17,8 +17,10 @@ type ComicsContextType = {
   manuallyAdded: ComicsType | null;
   scrapedComics: ComicsType | null;
   pendingComics: ComicsType | null;
+  recoComics: ComicsDataType[];
   searchData: (params: { title: string }) => Promise<void>;
   fetchManuallyAdded: (params: { page: number, reload: boolean }) => Promise<void>;
+  fetchRecommendations: () => Promise<void>;
 };
 
 export const ComicsContext = createContext<ComicsContextType | undefined>(undefined);
