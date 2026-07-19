@@ -2,7 +2,7 @@ import { useComics } from "../../../context/ComicsContext"
 import ListItem from "./ListItem"
 
 export default function Recommendations() {
-  const { actionComics } = useComics()
+  const { actionComics } = useComics();
   const limit = 15;
 
   return (
@@ -11,9 +11,6 @@ export default function Recommendations() {
         <h2 className="text-xl font-bold tracking-tight text-white md:text-2xl">
           Recommendations
         </h2>
-        <button className="text-lg border border-gray-400 text-white px-4 cursor-pointer rounded-md hover:bg-gray-50/10">
-          Select
-        </button>
       </div>
 
       <div className="flex-1 overflow-y-auto px-4 min-h-0

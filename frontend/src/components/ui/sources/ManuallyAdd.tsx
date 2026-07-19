@@ -4,10 +4,11 @@ import ListItem from "./ListItem";
 import { type ChangeEvent } from "react";
 import { X } from "lucide-react";
 import axios from "axios";
+import { based_url } from "../../../services/axios";
 
-const based_url = import.meta.env.VITE_API_URL;
 export default function ManuallyAdd() {
   const { manuallyAdded } = useComics();
+  const [showCreateModal, setCreateShowModal] = useState(false);  
   
   return (
     <>
@@ -17,7 +18,7 @@ export default function ManuallyAdd() {
             Custom Add
           </h2>
           <button className="text-lg border border-gray-400 text-white px-4 cursor-pointer rounded-md hover:bg-gray-50/10"
-            
+            onClick={() => setCreateShowModal(true)}
           >
             Add New
           </button>
@@ -35,12 +36,13 @@ export default function ManuallyAdd() {
           ))}
         </div>
       </div>
-      <AddIDs />
+      {showCreateModal && <AddIDs setCreateShowModal={setCreateShowModal} />}
     </>
   )
 }
 
-function AddIDs() {
+function AddIDs({ setCreateShowModal }: { setCreateShowModal: React.Dispatch<React.SetStateAction<boolean>> }) {
+  const { fetchManuallyAdded } = useComics();
   const [inputs, setInputs] = useState<string[]>(['', '']);
   const [submittedIds, setSubmittedIds] = useState("");
   const [error, setError] = useState<string>('');
@@ -64,7 +66,7 @@ function AddIDs() {
     const filteredIds = inputs.map(id => id.trim()).filter(id => id !== '');
 
     if (filteredIds.length === 0) {
-      setError('Input atleast one ID or more to fetch.');
+      setError('Please enter at least one ID to fetch.');
       return;
     }
 
@@ -76,15 +78,20 @@ function AddIDs() {
     try {
       const res = await axios.post(`${based_url}/mangadex/manual-add`, { ids });
       setSubmittedIds(res.data.message);
+      fetchManuallyAdded({ page: 1, reload: true });
     } catch (err) {
       console.error("Failed to add IDs:", err);
     }
   } 
   
   return (
-    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white/5 h-screen w-screen flex items-center justify-center">
-      <div className="max-w-sm mx-auto my-12 bg-[#1E222F] p-6 rounded-lg shadow-md font-sans border border-gray-100">
-        <h2 className="text-xl font-bold mb-5 text-white">Add IDs Form</h2>
+    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white/5 h-screen w-screen flex items-center justify-center"
+      onClick={() => setCreateShowModal(false) }
+    >
+      <div className="max-w-sm mx-auto my-12 bg-[#1E222F] p-6 rounded-lg shadow-md font-sans border border-gray-100"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h2 className="text-xl font-bold mb-5 text-white">Add IDs</h2>
 
         <div className="space-y-4 mb-4 pl-2 pr-4 max-h-100 overflow-hidden overflow-y-auto
         [&::-webkit-scrollbar]:w-1.5 
@@ -96,19 +103,19 @@ function AddIDs() {
           {inputs.map((value, index) => (
             <div key={index} className="flex flex-col">
               <label className="text-sm font-semibold mb-1 text-white">Enter ID#{index+1}</label>
-              <div className="flex items-center gap-2">
+              <div className="group focus-within:border-gray-200 pl-3 pr-2 flex items-center gap-2 border border-gray-700 has-[button:hover]:border has-[button:hover]:border-red-500 rounded-md">
                 <input
                   type="text"
                   value={value}
                   onChange={(e) => handleInputChange(index, e)}
-                  placeholder={`e.g. xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:text-white focus:border-transparent text-white transition"
+                  placeholder={`xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`}
+                  className="w-full py-2 group border-none rounded-md focus:outline-none focus:text-white focus:border-transparent text-white transition"
                 />
                 {inputs.length > 1 && (
                   <button className="text-gray-400 hover:text-red-500 active:scale-95 cursor-pointer"
                     onClick={() => removeInputFields({idx: index})}
                   >
-                    <X />
+                    <X size={16} />
                   </button>
                 )}
               </div>
@@ -119,7 +126,7 @@ function AddIDs() {
         <button
           type="button"
           onClick={addInputFields}
-          className="mb-5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-md shadow-sm transition cursor-pointer"
+          className="mb-5 px-4 py-2 w-full bg-gray-700 hover:bg-gray-600 text-white font-bold rounded-md shadow-sm transition cursor-pointer"
         >
           Add +1 Input
         </button>

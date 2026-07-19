@@ -1,7 +1,8 @@
 import type { ComicsDataType } from '../..';
 import { ListRestart, RefreshCw, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
 
-function ScrapeCard({ comic, index }: { comic: ComicsDataType, index: number }) {
+function ScrapeCard({ comic, index, onDetails }: { comic: ComicsDataType, index: number, onDetails: () => void }) {
+
   const {
     comicsId,
     title, 
@@ -78,7 +79,9 @@ function ScrapeCard({ comic, index }: { comic: ComicsDataType, index: number }) 
           <span className="text-white font-medium">{readable}</span>
         </div>
         <div className="flex gap-0.5">
-          <button className="text-[#e0e0e0] ml-auto text-[10px] uppercase font-semibold tracking-wider border border-[#e0e0e0] rounded-sm px-4 py-1.5 cursor-pointer transition-all duration-300 hover:bg-[#e0e0e0] hover:text-[#121212]">
+          <button className="text-[#e0e0e0] ml-auto text-[10px] uppercase font-semibold tracking-wider border border-[#e0e0e0] rounded-sm px-4 py-1.5 cursor-pointer transition-all duration-300 hover:bg-[#e0e0e0] hover:text-[#121212]"
+            onClick={onDetails}
+          >
             Details
           </button>
         </div>

@@ -1,9 +1,4 @@
-import { useComics } from "../../context/ComicsContext";
-
 export default function LoadingState() {
-  const { isLoading } = useComics();
-  if (!isLoading) return;
-
   return (
     <div className="flex items-center justify-center gap-3 p-4 text-slate-500 font-medium">
       <svg 

@@ -3,8 +3,11 @@ import ScrapeCard from "../components/ui/ScrapeCard"
 import SearchBar from "../components/ui/SearchBar"
 import FilterBar from "../components/ui/FilterBar"
 import { useComics } from "../context/ComicsContext"
+import { useState } from "react"
+import Details from "../components/common/Details"
 
 function ScrapeDashboard() {
+  const [viewDetails, setViewDetails] = useState("");
   const {
     tag, isLoading, comics, actionComics, 
     comedyComics, romanceComics, fantasyComics, 
@@ -21,6 +24,9 @@ function ScrapeDashboard() {
     tag === "scraped" ? scrapedComics :
     tag === "pending" ? pendingComics :
     comics;
+
+  const selectedComic =
+    data?.data.find(comic => comic.comicsId === viewDetails) || null;
 
   return (
     <div className="flex flex-col">
@@ -54,16 +60,29 @@ function ScrapeDashboard() {
             : searchComics
             ? searchComics?.map((comic, index) => {
                 return (
-                  <ScrapeCard key={comic.comicsId} comic={comic} index={index+1} />
+                  <ScrapeCard
+                    key={comic.comicsId}
+                    comic={comic}
+                    index={index+1}
+                    onDetails={() => setViewDetails(comic.comicsId)}
+                  />
                 )
               })
             : data?.data.map((comic, index) => {
               return (
-                <ScrapeCard key={comic.comicsId} comic={comic} index={index+1} />
+                <ScrapeCard 
+                  key={comic.comicsId}
+                  comic={comic}
+                  index={index+1}
+                  onDetails={() => setViewDetails(comic.comicsId)}
+                />
               )
             })
         }
       </div>
+        {selectedComic && (
+          <Details comic={selectedComic} onClose={() => setViewDetails("")} />
+        )}
     </div>
   )
 }

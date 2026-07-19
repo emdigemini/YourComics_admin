@@ -117,9 +117,9 @@ export const fetchById = async (req, res) => {
     const existingIds = existing.map(item => item.comicsId);
 
     const notExistingIds = ids.filter(id => !existingIds.includes(id));
-
+    const currentCount = await ScrapedData.countDocuments();
     const result = await Promise.all(
-      notExistingIds.map(async (id) => {
+      notExistingIds.map(async (id, index) => {
         const { data } = await axios.get(`${MANGADEX_API}/manga/${id}`, {
           params: {
             "includes[]": ["cover_art"]
@@ -152,8 +152,6 @@ export const fetchById = async (req, res) => {
           ? await ChapterImage.countDocuments({ comicsId: id })
           : 0;
 
-        const scrapedDataCounts = await ScrapedData.countDocuments();
-
         const getTagsByGroup = (group) =>
           attrs.tags
             .filter(tag => tag.attributes.group === group)
@@ -172,7 +170,7 @@ export const fetchById = async (req, res) => {
           scrapeState: hasChapters ? "" : "pending",
           chapters,
           readable,
-          rank: scrapedDataCounts + 1,
+          rank: currentCount + index + 1,
           manuallyAdded: true,
         };
 

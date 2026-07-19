@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import type { Props, ComicsType, ComicsDataType } from "..";
 import { ComicsContext } from "./ComicsContext";
 import axios from "axios";
+import { based_url } from "../services/axios";
 
-const based_url = import.meta.env.VITE_API_URL;
 function ComicsProvider({ children }: Props) {
   const [ isLoading, setIsLoading ] = useState(false); 
   const [ tag, setTag ] = useState<string | "all">("all");
@@ -96,10 +96,9 @@ function ComicsProvider({ children }: Props) {
     }
   }, []);
 
-  const fetchManuallyAdded = useCallback(async ({ page }: { page: number }) => {
-    if(manuallyAdded)
+  const fetchManuallyAdded = useCallback(async ({ page, reload }: { page: number, reload: boolean }) => {
+    if(!reload)
       return;
-
     try {
       setIsLoading(true);
       const res = await axios.get(`${based_url}/comics/manually-added?page=${page}`); 
@@ -109,18 +108,18 @@ function ComicsProvider({ children }: Props) {
     } finally {
       setIsLoading(false);
     }
-  }, [manuallyAdded]);
+  }, []);
 
   useEffect(() => {
     async function syncComics() {
       await fetchComicsByCat({ tag, page: 1 });
-      await fetchManuallyAdded({ page: 1 });
+      await fetchManuallyAdded({ page: 1, reload: true });
     };
     syncComics();
   }, [fetchComicsByCat, fetchManuallyAdded, tag]);
 
   return (
-    <ComicsContext.Provider value={{ tag, setTag, isLoading, comics, actionComics, comedyComics, romanceComics, fantasyComics, sciFiComics, horrorComics, searchComics, manuallyAdded, scrapedComics, pendingComics, searchData }}>
+    <ComicsContext.Provider value={{ tag, setTag, setIsLoading, isLoading, comics, actionComics, comedyComics, romanceComics, fantasyComics, sciFiComics, horrorComics, searchComics, manuallyAdded, scrapedComics, pendingComics, searchData, fetchManuallyAdded }}>
       {children}
     </ComicsContext.Provider>
   )

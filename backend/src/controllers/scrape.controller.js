@@ -1,6 +1,8 @@
 import scrapeChapterList from "../services/scrapeChapterList.js";
 import scrapeChapterImage from "../services/scrapeChapterImage.js";
 import ScrapedData from "../model/ScrapedData.js";
+import ChapterList from "../model/ChapterList.js";
+import ChapterImage from "../model/ChapterImage.js";
 
 export const scrapeChapter = async (req, res) => {
   try {
@@ -118,7 +120,8 @@ export const syncManuallyAdded = async (req, res) => {
     const limit = 50;
     const offset = (page - 1) * limit;
 
-    const data = await ScrapedData.find({ manuallyAdded: true });
+    const data = await ScrapedData.find({ manuallyAdded: true })
+      .sort({ rank: 1 });
 
     const result = {
       data,
@@ -130,6 +133,41 @@ export const syncManuallyAdded = async (req, res) => {
     res.status(200).json(result);
   } catch (err) {
     console.log("Error in syncManuallyAdded controller", err);
+    res.status(500).json({ message: "Internal server error" });
+  }
+}
+
+export const deleteComics = async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    const isExists = await ScrapedData.findOneAndDelete({comicsId: id});
+
+    if (!isExists)
+      return res.status(404).json({ message: "404 NOT FOUND! Data not exists, try again."});
+
+    res.status(200).json({ message: `${isExists.title} deleted successfully!` })
+  } catch (err) {
+    console.log("Error in deleteComics controller", err);
+    res.status(500).json({ message: "Internal server error" });
+  }
+}
+
+export const fetchDetails = async (req, res) => {
+  try {
+    const { comicsId } = req.params;
+    const chapters = await ChapterList.find({ comicsId })
+      .select("-_id chapterId chapter title");
+    const readable = await ChapterImage.find({ comicsId })
+      .select("-_id chapterId");
+    
+    const result = {
+      chapters, 
+      readable
+    }
+    res.status(200).json(result);
+  } catch (err) {
+    console.log("Error in fetchDetails controller", err);
     res.status(500).json({ message: "Internal server error" });
   }
 }

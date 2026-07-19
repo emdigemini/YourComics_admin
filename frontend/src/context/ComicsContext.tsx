@@ -5,6 +5,7 @@ type ComicsContextType = {
   tag: string;
   setTag: React.Dispatch<React.SetStateAction<string>>;
   isLoading: boolean;
+  setIsLoading: React.Dispatch<React.SetStateAction<boolean>>;
   comics: ComicsType | null;
   actionComics: ComicsType | null;
   comedyComics: ComicsType | null;
@@ -17,6 +18,7 @@ type ComicsContextType = {
   scrapedComics: ComicsType | null;
   pendingComics: ComicsType | null;
   searchData: (params: { title: string }) => Promise<void>;
+  fetchManuallyAdded: (params: { page: number, reload: boolean }) => Promise<void>;
 };
 
 export const ComicsContext = createContext<ComicsContextType | undefined>(undefined);
