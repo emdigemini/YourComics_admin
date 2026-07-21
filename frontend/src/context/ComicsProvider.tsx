@@ -45,15 +45,13 @@ function ComicsProvider({ children }: Props) {
 
     try {
       setIsLoading(true);
-
+      
       const res = await axios.get(`${based_url}/comics/sync`, {
         params: {
           tag,
           page,
         },
       });
-
-      console.log(tag)
 
       const tagName = res.data.tag;
 

@@ -10,7 +10,7 @@ const chapterImageSchema = new mongoose.Schema({
     required: true
   },
   chapter: Number,
-  cImages: {
+  images: {
     type: [String],
     required: true
   }

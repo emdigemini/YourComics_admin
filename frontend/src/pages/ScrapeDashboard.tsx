@@ -26,7 +26,7 @@ function ScrapeDashboard() {
     comics;
 
   const comicsId =
-    data?.data.find(comic => comic.comicsId === viewDetails)?.comicsId || null;
+    data?.data.find(comic => comic.comicsId === viewDetails)?.comicsId || searchComics?.find(comic => comic.comicsId === viewDetails)?.comicsId;
 
   return (
     <div className="flex flex-col">

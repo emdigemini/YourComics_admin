@@ -3,6 +3,7 @@ import scrapeChapterImage from "../services/scrapeChapterImage.js";
 import ScrapedData from "../model/ScrapedData.js";
 import ChapterList from "../model/ChapterList.js";
 import ChapterImage from "../model/ChapterImage.js";
+import isDataScraped from "../services/isDataScraped.js";
 
 export const scrapeChapter = async (req, res) => {
   try {
@@ -38,16 +39,26 @@ export const syncComics = async (req, res) => {
     const offset = (page - 1) * limit;
 
     const getScrapedData = async (filter = {}) => {
-      const data = await ScrapedData.find(filter)
-        .sort({ rank: 1 })
-        .select("-_id -genres -themes -contentWarnings -coverUrl")
-        .skip(offset)
-        .limit(limit)
-        .lean();
+      let load = 0;
+      let data;
+      do {
+        data = await ScrapedData.find(filter)
+          .sort({ rank: 1 })
+          .select("-_id -genres -themes -contentWarnings -coverUrl")
+          .skip(offset)
+          .limit(limit)
+          .lean();
 
-      if (data.length === 0) {
-        return res.status(404).json({ message: "No comics found." });
-      }
+        if (data.length === 0) {
+          return res.status(404).json({ message: "No comics found." });
+        }
+
+        if (load === 0) {
+          await isDataScraped(data);
+        }
+
+        load++;
+      } while (load < 2);
 
       return res.status(200).json({
         data,
@@ -70,19 +81,29 @@ export const syncComics = async (req, res) => {
       return getScrapedData({ isScraped: true });
     }
 
-    const data = await ScrapedData.find({
-      $expr: {
-        $in: [tag, { $slice: ["$genres", 2] }]
-      }
-    }).sort({ rank: 1 })
-      .select("-genres")
-      .skip(offset)
-      .limit(limit)
-      .lean();
+    let load = 0;
+    let data;
+    do {
+      data = await ScrapedData.find({
+        $expr: {
+          $in: [tag, { $slice: ["$genres", 2] }]
+        }
+      }).sort({ rank: 1 })
+        .select("-genres")
+        .skip(offset)
+        .limit(limit)
+        .lean();
 
-    if (data.length === 0) {
-      return res.status(404).json({ message: "No comics found for this tag." });
-    };
+      if (data.length === 0) {
+        return res.status(404).json({ message: "No comics found for this tag." });
+      };
+
+      if (load === 0) {
+        await isDataScraped(data);
+      }
+
+      load++;
+    } while (load < 2);
 
     res.status(200).json({
       data,
@@ -158,6 +179,7 @@ export const deleteComics = async (req, res) => {
 export const fetchDetails = async (req, res) => {
   try {
     const { comicsId } = req.params;
+    console.log(comicsId)
     const comics = await ScrapedData.findOne({ comicsId })
       .select("-_id -genres -themes -contentWarnings -coverUrl");
     const chapters = await ChapterList.find({ comicsId })
@@ -203,7 +225,8 @@ export const toggleRecommendation = async (req, res) => {
 export const syncRecommendations = async (req, res) => {
   try {
     const result = await ScrapedData.find({ isRecommended: true })
-      .select("-_id -genres -themes -contentWarnings -coverUrl");
+      .select("-_id -genres -themes -contentWarnings -coverUrl")
+      .sort({ updatedAt: 1 });
 
     res.status(200).json({ result });
   } catch (err) {
