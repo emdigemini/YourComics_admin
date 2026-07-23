@@ -19,6 +19,12 @@ export default function Details({ comicsId, onClose }: { comicsId: string,onClos
   const [chapter, setChapter] = useState<ChapterDetails[]>([]);
   const [isReadable, setIsReadable] = useState<isReadableDetails[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [filterChap, setFilterChap] = useState<ChapterDetails[] | null>(null);
+
+  const searchChapter = ({ num }: { num: string }) => {
+    const filter = chapter?.filter(ch => ch.chapter.toString().includes(num));
+    setFilterChap(filter);
+  }
 
   const fetchDetails = useCallback(async () => {
     try {
@@ -54,11 +60,15 @@ export default function Details({ comicsId, onClose }: { comicsId: string,onClos
   if (!comic) return;
 
   const { title, status, chapters, readable, isRecommended } = comic;
+  const chaptersToRender =
+    filterChap && filterChap.length > 0
+      ? filterChap
+      : chapter;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/10"
+    <div className="fixed inset-0 border z-50 flex items-center justify-center bg-black/10"
       onClick={onClose}
     >
-      <div className="w-full max-w-2xl overflow-hidden rounded-xl border border-zinc-700 bg-[#1b1f2a] shadow-2xl"
+      <div className="w-full max-w-2xl overflow-hidden max-h-[90vh] rounded-xl border border-zinc-700 bg-[#1b1f2a] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
 
@@ -154,6 +164,7 @@ export default function Details({ comicsId, onClose }: { comicsId: string,onClos
             type="text"
             placeholder="Search chapter..."
             className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-2.5 text-sm text-white placeholder:text-zinc-500 outline-none transition focus:border-orange-500"
+            onChange={(e) => searchChapter({num: e.target.value})}
           />
         </div>
 
@@ -161,49 +172,58 @@ export default function Details({ comicsId, onClose }: { comicsId: string,onClos
         <div className="max-h-105 overflow-y-auto">
           {isLoading ? (
             <LoadingState />
-          ) : chapter?.length === 0 ? (
+          ) : chaptersToRender?.length === 0 ? (
             <div className="py-12 text-center text-zinc-500">
               No chapter found.
             </div>
           ) : (
-            chapter.map(ch => {
-              const available = isReadable.some(
-                r => r.chapterId === ch.chapterId
-              );
+                chaptersToRender.map(ch => {
+                  const available = isReadable.some(
+                    r => r.chapterId === ch.chapterId
+                  );
 
-              return (
-                <div
-                  key={ch.chapterId}
-                  className="flex items-center justify-between border-b border-zinc-800 px-5 py-4 transition hover:bg-zinc-900/50"
-                >
-                  <div>
-                    <p className="font-medium text-white">
-                      Chapter {ch.chapter}
-                    </p>
-
-                    {ch.title && (
-                      <p className="mt-1 text-sm text-zinc-500">
-                        {ch.title}
-                      </p>
-                    )}
-                  </div>
-
-                  <span
-                    className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                      available
-                        ? "border border-green-500/30 bg-green-500/10 text-green-400"
-                        : "border border-red-500/30 bg-red-500/10 text-red-400"
-                    }`}
-                  >
-                    {available ? "Available" : "Missing"}
-                  </span>
-                </div>
-              );
-            })
-          )}
+                  return (
+                    <ChapterList 
+                      key={ch.chapterId}
+                      available={available}
+                      ch={ch} 
+                    />
+                  );
+                })
+              )}
         </div>
 
       </div>
+    </div>
+  )
+}
+
+function ChapterList({ ch, available }: { ch: ChapterDetails, available: boolean }) {
+  return (
+    <div
+      className="flex items-center justify-between border-b border-zinc-800 px-5 py-4 transition hover:bg-zinc-900/50"
+    >
+      <div>
+        <p className="font-medium text-white">
+          Chapter {ch.chapter}
+        </p>
+
+        {ch.title && (
+          <p className="mt-1 text-sm text-zinc-500">
+            {ch.title}
+          </p>
+        )}
+      </div>
+
+      <span
+        className={`rounded-full px-3 py-1 text-xs font-semibold ${
+          available
+            ? "border border-green-500/30 bg-green-500/10 text-green-400"
+            : "border border-red-500/30 bg-red-500/10 text-red-400"
+        }`}
+      >
+        {available ? "Available" : "Missing"}
+      </span>
     </div>
   )
 }
