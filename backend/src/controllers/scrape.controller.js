@@ -4,11 +4,14 @@ import ScrapedData from "../model/ScrapedData.js";
 import ChapterList from "../model/ChapterList.js";
 import ChapterImage from "../model/ChapterImage.js";
 import isDataScraped from "../services/isDataScraped.js";
+import ScrapeUrl from "../model/ScrapeUrl.js";
 
 export const scrapeChapter = async (req, res) => {
   try {
     const { url, comicsId } = req.body;
-    console.log(req.params)
+    if (!url || !comicsId)
+      return res.status(400).json({ message: "All fields are required." });
+
     const message = await scrapeChapterList(url, comicsId);
 
     res.json(message);
@@ -184,10 +187,10 @@ export const fetchDetails = async (req, res) => {
       .select("-_id -genres -themes -contentWarnings -coverUrl");
     const chapters = await ChapterList.find({ comicsId })
       .select("-_id chapterId chapter title")
-      .sort({ chapter: 1 });
+      .sort({ chapter: -1 });
     const readable = await ChapterImage.find({ comicsId })
       .select("-_id chapterId")
-      .sort({ chapter: 1 });
+      .sort({ chapter: -1 });
     
     const result = {
       comics,
@@ -229,6 +232,19 @@ export const syncRecommendations = async (req, res) => {
       .sort({ updatedAt: 1 });
 
     res.status(200).json({ result });
+  } catch (err) {
+    console.log("Error in syncRecommendations controller", err);
+    res.status(500).json({ message: "Internal server error" });
+  }
+}
+
+export const changeScrapeUrl = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { chapterUrl, pageUrl } = req.body;
+
+    // const  await ScrapeUrl.find({ comicsId: id });
+
   } catch (err) {
     console.log("Error in syncRecommendations controller", err);
     res.status(500).json({ message: "Internal server error" });

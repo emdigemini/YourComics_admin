@@ -2,8 +2,9 @@ import axios from "axios";
 import ChapterList from "../model/ChapterList.js";
 import * as cheerio from "cheerio";
 
-// const id = "304ceac3-8cdb-4fe7-acf7-2b6ff7a60613";
-// const urlToScrape = "https://mangakatana.com/manga/attack-on-titan.842";
+const id = "d8a959f7-648e-4c8d-8f23-f1f3f8e129f3";
+const urlToScrape = "https://mangakatana.com/manga/onepunch-man.437";
+// scrapeChapterList(urlToScrape, id)
 async function scrapeChapterList(urlToScrape, id) {
   if (!id) 
     return console.log("COMICS ID IS UNDEFINED!");
@@ -16,7 +17,7 @@ async function scrapeChapterList(urlToScrape, id) {
   const chapterNums = [];
   const chapterTitles = [];
   const publishDates = [];
-  const limit = 150;
+  const limit = 100;
 
   $(".chapters .chapter a").each((index, el) => {
     if(index >= limit) return;
@@ -52,37 +53,28 @@ async function scrapeChapterList(urlToScrape, id) {
   // console.log("title:", chapterTitles.length)
   // console.log("publishAt:", publishDates.length)
 
-  const chapterExists = await ChapterList.findOne({ comicsId: id });
-  if (chapterExists) {
-    await ChapterList.deleteMany({ comicsId: id });
-    await ChapterList.insertMany(scrapeData);
+  const operations = scrapeData.map((chapter) => ({
+    updateOne: {
+      filter: {
+        comicsId: chapter.comicsId,
+        chapter: chapter.chapter,
+      },
+      update: {
+        $set: {
+          title: chapter.title,
+          publishAt: chapter.publishAt,
+        },
+        $setOnInsert: {
+          comicsId: chapter.comicsId,
+          chapter: chapter.chapter,
+          chapterId: crypto.randomUUID(),
+        }
+      },
+      upsert: true,
+    },
+  }));
 
-    if (await storeChapterList(scrapeData)) {
-      return "CHAPTER LISTS SUCCESSFULLY UPDATED!";
-    } else {
-      return "FAILED TO UPDATE CHAPTER LISTS!";
-    }
-
-    return;
-  }
-
-  if (await storeChapterList(scrapeData)) {
-    return "CHAPTER LISTS STORED SUCCESSFULLY!";
-  } else {
-    return "FAILED TO STORE CHAPTER LISTS!";
-  }
-}
-
-async function storeChapterList(data) {
-  try {
-    if (data.length === 0)
-      return console.log("NO DATA TO STORE!");
-    await ChapterList.create(data);
-    return true;
-  } catch (err) {
-    console.log("Failed to store chapter lists", err);
-    return false;
-  }
+  await ChapterList.bulkWrite(operations);
 }
 
 export default scrapeChapterList

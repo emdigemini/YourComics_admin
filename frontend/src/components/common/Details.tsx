@@ -87,6 +87,35 @@ export default function Details({ comicsId, onClose }: { comicsId: string,onClos
           </p>
         </div>
 
+        <div className="flex justify-between gap-4 px-2 py-4">
+          <div className="flex flex-col gap-1.5 w-full">
+            <label className="text-xs font-semibold uppercase tracking-wider text-gray-400"
+              htmlFor="scrape-chapter"
+            >
+              Scrape Chapter URL
+            </label>
+            <input 
+              id="scrape-chapter"
+              type="text" 
+              placeholder="https://..."
+              className="w-full bg-[#181a20] text-gray-200 text-sm rounded-lg border border-[#2a2d36] px-3.5 py-2.5 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all placeholder:text-gray-600"
+            />
+          </div>
+          <div className="flex flex-col gap-1.5 w-full">
+            <label className="text-xs font-semibold uppercase tracking-wider text-gray-400"
+              htmlFor="scrape-image"
+            >
+              Scrape Image URL
+            </label>
+            <input 
+              id="scrape-image"
+              type="text" 
+              placeholder="https://..."
+              className="w-full bg-[#181a20] text-gray-200 text-sm rounded-lg border border-[#2a2d36] px-3.5 py-2.5 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all placeholder:text-gray-600"
+            />
+          </div>
+        </div>
+
         <div className="grid grid-cols-3 gap-3 border-b border-zinc-700 p-5">
           <div className="rounded-lg border border-zinc-700 bg-zinc-900/40 p-4">
             <p className="text-xs uppercase tracking-wide text-zinc-500">

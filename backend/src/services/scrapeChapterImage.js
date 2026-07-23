@@ -8,13 +8,13 @@ import cloudinary from "../middleware/cloudinary.js";
 
 const urlImage = "https://mangakatana.com/manga/onepunch-man.437/c";
 const comicsId = "d8a959f7-648e-4c8d-8f23-f1f3f8e129f3";
-// scrapeChapterImage(urlImage, comicsId, 2)
+// scrapeChapterImage(urlImage, comicsId, 1)
 //   .then(console.log)
 //   .catch(err => {
 //     console.error(err);
 //   });
 async function scrapeChapterImage(urlImage, comicsId, page) {
-  const limit = 50;
+  const limit = 1;
   const offset = (page - 1) * limit;
 
   const comic = await ScrapedData.findOne({ comicsId });
@@ -114,9 +114,6 @@ async function uploadSingleImage(image, comicTitle, chapter, chapterId, index) {
     console.log(`Image already exists. (${index + 1})`);
     return existing.secure_url;
   } catch (err) {
-    if (err.http_code !== 404) {
-      throw err;
-    }
     console.log(`Uploading... (${index + 1})`);
   }
 
