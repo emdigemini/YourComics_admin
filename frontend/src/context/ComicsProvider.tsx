@@ -3,6 +3,7 @@ import type { Props, ComicsType, ComicsDataType } from "..";
 import { ComicsContext } from "./ComicsContext";
 import axios from "axios";
 import { based_url } from "../services/axios";
+import toast from "react-hot-toast";
 
 function ComicsProvider({ children }: Props) {
   const [ isLoading, setIsLoading ] = useState(false); 
@@ -115,7 +116,11 @@ function ComicsProvider({ children }: Props) {
       const res = await axios.get(`${based_url}/comics/recommendations`);
       setRecoComics(res.data.result);
     } catch (err) {
-      console.error("Failed to fetch comics in recommendations:", err);
+      if (axios.isAxiosError(err)) {
+        toast.error(err.response?.data?.message ?? "Something went wrong");
+      } else {
+        toast.error("Something went wrong");
+      }
     } finally {
       setIsLoading(false);
     }

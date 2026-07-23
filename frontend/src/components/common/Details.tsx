@@ -3,6 +3,7 @@ import type { ComicsDataType } from "../..";
 import { based_url } from "../../services/axios";
 import axios from "axios";
 import LoadingState from "../ui/LoadingState";
+import toast from "react-hot-toast";
 
 interface ChapterDetails {
   chapterId: string;
@@ -45,7 +46,11 @@ export default function Details({ comicsId, onClose }: { comicsId: string,onClos
       const res = await axios.patch(`${based_url}/comics/recommendations/${comicsId}/toggle`);
       setComic(res.data.comics);
     } catch (err) {
-      console.error("Failed to fetch selected details:", err);
+      if (axios.isAxiosError(err)) {
+        toast.error(err.response?.data?.message ?? "Something went wrong");
+      } else {
+        toast.error("Something went wrong");
+      }
     }
   }
 

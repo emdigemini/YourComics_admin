@@ -208,15 +208,31 @@ export const toggleRecommendation = async (req, res) => {
   try {
     const { id } = req.params;
     const isExists = await ScrapedData.findOne({ comicsId: id });
+    const recommendedCount = await ScrapedData.countDocuments({
+      isRecommended: true,
+    });
 
     if (!isExists) 
       return res.status(404).json({ message: "Manga/Manhwa not found." });
 
+    if (!isExists.isRecommended) {
+      const recommendedCount = await ScrapedData.countDocuments({
+        isRecommended: true,
+      });
+
+      if (recommendedCount >= 15) {
+        return res.status(400).json({
+          message: "Maximum of 15 recommendations is allowed.",
+        });
+      }
+    }
+
     const comics = await ScrapedData.findOneAndUpdate(
-      { comicsId: isExists.comicsId },
+      { comicsId: id },
       { isRecommended: !isExists.isRecommended },
-      { returnDocument: 'after' }
+      { new: true } // o returnDocument: "after"
     );
+
 
     res.status(200).json({comics});
   } catch (err) {
