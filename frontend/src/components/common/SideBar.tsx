@@ -12,7 +12,7 @@ function SideBar() {
   ];
 
   return (
-    <aside className="w-65 bg-[#1E222F] flex flex-col justify-between border-r border-[#282D3E] p-6 h-screen select-none">
+    <aside className="w-45 bg-[#1E222F] flex flex-col justify-between border-r border-[#282D3E] p-6 h-screen select-none">
       
       <div>
         <div className="flex items-center gap-3 pl-2 mb-10">
