@@ -182,7 +182,6 @@ export const deleteComics = async (req, res) => {
 export const fetchDetails = async (req, res) => {
   try {
     const { comicsId } = req.params;
-    console.log(comicsId)
     const comics = await ScrapedData.findOne({ comicsId })
       .select("-_id -genres -themes -contentWarnings -coverUrl");
     const chapters = await ChapterList.find({ comicsId })
@@ -191,11 +190,14 @@ export const fetchDetails = async (req, res) => {
     const readable = await ChapterImage.find({ comicsId })
       .select("-_id chapterId")
       .sort({ chapter: -1 });
+    const url = await ScrapeUrl.findOne({ comicsId })
+      .select("-_id -comicsId");
     
     const result = {
       comics,
       chapters, 
-      readable
+      readable,
+      url
     }
     res.status(200).json(result);
   } catch (err) {
@@ -230,9 +232,8 @@ export const toggleRecommendation = async (req, res) => {
     const comics = await ScrapedData.findOneAndUpdate(
       { comicsId: id },
       { isRecommended: !isExists.isRecommended },
-      { new: true } // o returnDocument: "after"
+      { new: true }
     );
-
 
     res.status(200).json({comics});
   } catch (err) {
@@ -259,8 +260,21 @@ export const changeScrapeUrl = async (req, res) => {
     const { id } = req.params;
     const { chapterUrl, pageUrl } = req.body;
 
-    // const  await ScrapeUrl.find({ comicsId: id });
+    const result = {
+      chapterUrl,
+      pageUrl
+    }
 
+    const url = await ScrapeUrl.findOneAndUpdate(
+      { comicsId: id },
+      { $set: result },
+      {
+        upsert: true,
+        returnDocument: 'after'
+      }
+    )
+
+    res.status(200).json({ url });
   } catch (err) {
     console.log("Error in syncRecommendations controller", err);
     res.status(500).json({ message: "Internal server error" });

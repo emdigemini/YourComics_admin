@@ -9,7 +9,7 @@ const ScrapeUrlSchema = new mongoose.Schema({
     type: String,
     default: ''
   },
-  imageUrl: {
+  pageUrl: {
     type: String,
     default: ''
   }

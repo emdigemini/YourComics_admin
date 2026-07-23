@@ -15,9 +15,16 @@ interface isReadableDetails {
   chapterId: string
 }
 
+interface scrapeUrl {
+  comicsId?: string;
+  chapterUrl?: string;
+  pageUrl?: string
+}
+
 export default function Details({ comicsId, onClose }: { comicsId: string,onClose: () => void }) {
   const [comic, setComic] = useState<ComicsDataType | null>(null);
   const [chapter, setChapter] = useState<ChapterDetails[]>([]);
+  const [url, setUrl] = useState<scrapeUrl | null>(null);
   const [isReadable, setIsReadable] = useState<isReadableDetails[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [filterChap, setFilterChap] = useState<ChapterDetails[] | null>(null);
@@ -34,6 +41,7 @@ export default function Details({ comicsId, onClose }: { comicsId: string,onClos
       setComic(res.data.comics);
       setChapter(res.data.chapters);
       setIsReadable(res.data.readable);
+      setUrl(res.data.url);
     } catch (err) {
       console.error("Failed to fetch selected details:", err);
     } finally {
@@ -45,6 +53,21 @@ export default function Details({ comicsId, onClose }: { comicsId: string,onClos
     try {
       const res = await axios.patch(`${based_url}/comics/recommendations/${comicsId}/toggle`);
       setComic(res.data.comics);
+    } catch (err) {
+      if (axios.isAxiosError(err)) {
+        toast.error(err.response?.data?.message ?? "Something went wrong");
+      } else {
+        toast.error("Something went wrong");
+      }
+    }
+  }
+
+  const updateUrl = async ({ comicsId, chapterUrl, pageUrl }: scrapeUrl) => {
+    try {
+      const res = await axios.patch(`${based_url}/comics/update-url/${comicsId}`, {
+        chapterUrl, pageUrl
+      });
+      setUrl(res.data);
     } catch (err) {
       if (axios.isAxiosError(err)) {
         toast.error(err.response?.data?.message ?? "Something went wrong");
@@ -111,9 +134,11 @@ export default function Details({ comicsId, onClose }: { comicsId: string,onClos
             </label>
             <input 
               id="scrape-chapter"
+              value={url?.chapterUrl}
               type="text" 
               placeholder="https://..."
               className="w-full bg-[#181a20] text-gray-200 text-sm rounded-lg border border-[#2a2d36] px-3.5 py-2.5 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all placeholder:text-gray-600"
+              onChange={(e) => updateUrl({ comicsId, chapterUrl: e.target.value })}
             />
           </div>
           <div className="flex flex-col gap-1.5 w-full">
@@ -124,9 +149,11 @@ export default function Details({ comicsId, onClose }: { comicsId: string,onClos
             </label>
             <input 
               id="scrape-image"
+              value={url?.pageUrl}
               type="text" 
               placeholder="https://..."
               className="w-full bg-[#181a20] text-gray-200 text-sm rounded-lg border border-[#2a2d36] px-3.5 py-2.5 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all placeholder:text-gray-600"
+              onChange={(e) => updateUrl({ comicsId, pageUrl: e.target.value })}
             />
           </div>
         </div>
