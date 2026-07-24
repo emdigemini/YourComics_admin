@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { based_url } from "../../services/axios";
 import LoadingState from "../ui/LoadingState";
+import type { scrapeUrl } from "../..";
 
 interface ScrapeDetails {
   comicsId: string;
@@ -12,6 +13,7 @@ interface ScrapeDetails {
   chapters: number;
   readable: number;
 }
+
 
 function ScrapeComics({ scrapeLists, onClose }: { scrapeLists: string[], onClose: () => void }) {
   const [ scrapeDetails, setScrapeDetails ] = useState<ScrapeDetails[]>([]);
@@ -36,13 +38,27 @@ function ScrapeComics({ scrapeLists, onClose }: { scrapeLists: string[], onClose
     } finally {
       setLoading(false);
     }
-  }, [scrapeLists])
+  }, [scrapeLists]);
+
+  const updateUrl = async ({ comicsId, chapterUrl, pageUrl }: scrapeUrl) => {
+    try {
+      await axios.patch(`${based_url}/comics/update-url/${comicsId}`, {
+        chapterUrl, pageUrl
+      });
+      await fetchScrapeDetails();
+    } catch (err) {
+      if (axios.isAxiosError(err)) {
+        toast.error(err.response?.data?.message ?? "Something went wrong");
+      } else {
+        toast.error("Something went wrong");
+      }
+    }
+  }
 
   useEffect(() => {
     async function runFetch() {
       await fetchScrapeDetails();
     };
-
     runFetch();
   }, [fetchScrapeDetails]);
 
@@ -85,7 +101,11 @@ function ScrapeComics({ scrapeLists, onClose }: { scrapeLists: string[], onClose
             <LoadingState />
           ) : scrapeDetails.length > 0 ? (
             <div className="space-y-5">
-              <ScrapeLists scrapeDetails={scrapeDetails} />
+              <p className="dark:text-white uppercase">Total: {scrapeDetails.length}</p>
+              <ScrapeLists 
+                scrapeDetails={scrapeDetails}
+                onChangeUrl={updateUrl}
+              />
             </div>
           ) : (
             <div className="flex h-60 items-center justify-center text-gray-500">
@@ -100,7 +120,9 @@ function ScrapeComics({ scrapeLists, onClose }: { scrapeLists: string[], onClose
   )
 }
 
-function ScrapeLists({ scrapeDetails }: { scrapeDetails: ScrapeDetails[] }) {
+function ScrapeLists({ scrapeDetails, onChangeUrl }: { scrapeDetails: ScrapeDetails[], onChangeUrl: (data: scrapeUrl) => Promise<void> }) {
+
+  
   return (
     <div className="flex flex-col">
       {scrapeDetails?.map((comic) => {
@@ -116,83 +138,75 @@ function ScrapeLists({ scrapeDetails }: { scrapeDetails: ScrapeDetails[] }) {
         return (
           <div
           key={comicsId}
-          className="rounded-xl border border-[#2a2d36] bg-[#181a20] p-5 space-y-5"
+          className="rounded-xl border border-[#2a2d36] bg-[#181a20] px-4 py-2"
         >
-          {/* Header */}
-          <div className="flex items-start justify-between">
-            <div>
+          <div className="flex items-center justify-between">
+            <div className="flex flex-col gap-1">
+              <p className="text-[10px] uppercase tracking-wider text-gray-500">
+                title
+              </p>
               <h3 className="text-lg font-semibold text-white">
                 {title}
               </h3>
-
-              <p className="text-xs uppercase tracking-wider text-gray-500 mt-1">
-                Scraping Configuration
-              </p>
             </div>
-
-            <div className="flex gap-2">
-              <span className="rounded-md bg-[#23262d] px-3 py-1 text-xs text-gray-400">
-                {chapters} Chapters
-              </span>
-
-              <span className="rounded-md bg-emerald-500/15 px-3 py-1 text-xs font-medium text-emerald-400">
-                {readable} Readable
-              </span>
-            </div>
-          </div>
-
-          {/* URLs */}
-          <div className="grid gap-4">
 
             <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor={`chapter-${comicsId}`}
-                className="text-xs uppercase tracking-wide text-gray-400"
-              >
-                Chapter URL
-              </label>
+              <div className="flex items-center justify-between">
+                <label
+                  htmlFor={`chapter-${comicsId}`}
+                  className="text-xs uppercase tracking-wide text-gray-400"
+                >
+                  Chapter URL
+                </label>
+                <span className="rounded-md bg-orange-500 px-3 py-1 text-xs text-white">
+                  {chapters} Chapters
+                </span>
+              </div>
 
               <input
                 id={`chapter-${comicsId}`}
                 value={chapterUrl}
-                readOnly
-                className="w-full bg-[#181a20] text-gray-200 text-xs rounded-lg border border-[#2a2d36] px-3 py-2 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                className="w-70 bg-[#181a20] text-gray-200 text-xs rounded-lg border border-[#2a2d36] px-3 py-2 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                onChange={(e) => onChangeUrl({ comicsId, chapterUrl: e.target.value })}
               />
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor={`page-${comicsId}`}
-                className="text-xs uppercase tracking-wide text-gray-400"
-              >
-                Image URL
-              </label>
+              <div className="flex items-center justify-between">
+                <label
+                  htmlFor={`page-${comicsId}`}
+                  className="text-xs uppercase tracking-wide text-gray-400"
+                >
+                  Image URL
+                </label>
+                <span className="rounded-md bg-emerald-500/15 px-3 py-1 text-xs font-medium text-emerald-400">
+                  {readable} Readable
+                </span>
+              </div>
 
               <input
                 id={`page-${comicsId}`}
                 value={pageUrl}
-                readOnly
-                className="w-full bg-[#181a20] text-gray-200 text-xs rounded-lg border border-[#2a2d36] px-3 py-2 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                className="w-70 bg-[#181a20] text-gray-200 text-xs rounded-lg border border-[#2a2d36] px-3 py-2 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                onChange={(e) => onChangeUrl({ comicsId, pageUrl: e.target.value })}
               />
             </div>
 
-          </div>
+            <div className="flex flex-col justify-end gap-3">
 
-          {/* Actions */}
-          <div className="flex justify-end gap-3 border-t border-[#2a2d36] pt-4">
+              <button
+                className="rounded-lg border border-orange-500 px-4 py-2 text-xs font-medium text-orange-400 transition hover:bg-orange-500/10 cursor-pointer active:scale-98"
+              >
+                Scrape Chapter
+              </button>
 
-            <button
-              className="rounded-lg border border-orange-500 px-4 py-2 text-sm font-medium text-orange-400 transition hover:bg-orange-500/10"
-            >
-              Scrape Chapter
-            </button>
+              <button
+                className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-medium text-white transition hover:bg-emerald-500 cursor-pointer active:scale-98"
+              >
+                Scrape Images
+              </button>
 
-            <button
-              className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-emerald-500"
-            >
-              Scrape Images
-            </button>
-
+            </div>
           </div>
         </div>
         )

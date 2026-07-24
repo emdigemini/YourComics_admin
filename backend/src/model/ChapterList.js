@@ -7,6 +7,7 @@ const chapterListSchema = new mongoose.Schema({
   },
   comicsId: {
     type: String,
+    unique: true,
     required: true
   },
   chapter: {

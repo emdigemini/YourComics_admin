@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import type { ComicsDataType } from "../..";
+import type { ComicsDataType, scrapeUrl } from "../..";
 import { based_url } from "../../services/axios";
 import axios from "axios";
 import LoadingState from "../ui/LoadingState";
@@ -13,12 +13,6 @@ interface ChapterDetails {
 
 interface isReadableDetails {
   chapterId: string
-}
-
-interface scrapeUrl {
-  comicsId?: string;
-  chapterUrl?: string;
-  pageUrl?: string
 }
 
 export default function Details({ comicsId, onClose }: { comicsId: string,onClose: () => void }) {

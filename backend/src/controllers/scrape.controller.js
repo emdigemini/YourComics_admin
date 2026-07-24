@@ -46,12 +46,32 @@ export const fetchScrapeDetails = async (req, res) => {
       comicsId: { $in: comicsIDs }
     }).select("-_id");
 
+    const existingIds = new Set(comicsUrl.map(c => c.comicsId));
+
+    const notExists = comicsIDs.filter(comic => !existingIds.has(comic));
+
     if (comics?.length === 0)
       return res.status(404).json({ message: "No comics found." });
 
-    const result = comicsUrl?.map((comic) => {
+    if (notExists.length > 0) {
+      await ScrapeUrl.bulkWrite(
+        notExists.map(id => ({
+          updateOne: {
+            filter: { comicsId: id },
+            update: { $setOnInsert: { comicsId: id } },
+            upsert: true,
+          },
+        }))
+      );
+    }
+
+    const urls = await ScrapeUrl.find({
+      comicsId: { $in: comicsIDs }
+    }).select("-_id");
+
+    const result = urls?.map((comic) => {
       const comicsDetails = comics.find(c => c.comicsId === comic.comicsId);
-      const { title, chapters, readable } = comicDetails;
+      const { title, chapters, readable } = comicsDetails;
 
       return {
         comicsId: comic.comicsId,

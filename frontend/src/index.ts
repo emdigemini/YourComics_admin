@@ -28,3 +28,8 @@ export type ComicsType = {
   pagination: PaginationType;
 }
 
+export interface scrapeUrl {
+  comicsId?: string;
+  chapterUrl?: string;
+  pageUrl?: string
+}

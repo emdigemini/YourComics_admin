@@ -3,6 +3,7 @@ import mongoose from "mongoose"
 const chapterImageSchema = new mongoose.Schema({
   comicsId: {
     type: String,
+    unique: true,
     required: true
   },
   chapterId: {

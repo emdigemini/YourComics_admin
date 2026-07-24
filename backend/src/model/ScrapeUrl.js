@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 const ScrapeUrlSchema = new mongoose.Schema({
   comicsId: {
     type: String,
+    unique: true,
     required: true
   },
   chapterUrl: {

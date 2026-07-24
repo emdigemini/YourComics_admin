@@ -8,11 +8,7 @@ import cloudinary from "../middleware/cloudinary.js";
 
 const urlImage = "https://mangakatana.com/manga/onepunch-man.437/c";
 const comicsId = "d8a959f7-648e-4c8d-8f23-f1f3f8e129f3";
-// scrapeChapterImage(urlImage, comicsId, 1)
-//   .then(console.log)
-//   .catch(err => {
-//     console.error(err);
-//   });
+
 async function scrapeChapterImage(urlImage, comicsId, page) {
   const limit = 1;
   const offset = (page - 1) * limit;
