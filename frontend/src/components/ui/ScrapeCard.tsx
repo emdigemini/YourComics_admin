@@ -1,10 +1,9 @@
 import type { ComicsDataType } from '../..';
 import { ListRestart, RefreshCw, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
 
-function ScrapeCard({ comic, index, onDetails }: { comic: ComicsDataType, index: number, onDetails: () => void }) {
+function ScrapeCard({ comic, index, onDetails, onScrape }: { comic: ComicsDataType, index: number, onDetails: () => void, onScrape: () => void }) {
 
   const {
-    comicsId,
     title, 
     status,
     scrapeState,
@@ -56,9 +55,13 @@ function ScrapeCard({ comic, index, onDetails }: { comic: ComicsDataType, index:
               <span className="font-medium uppercase tracking-wide text-gray-400">
                 Source
               </span>
-              <span className="rounded-md bg-gray-800/50 px-2 py-0.5 font-semibold text-gray-300">
+              <a 
+                className="rounded-md bg-gray-800/50 px-2 py-0.5 font-semibold text-gray-300 cursor-pointer"
+                href={`https://mangakatana.com/?search=${title}`}
+                target="_blank"
+              >
                 MangaKatana
-              </span>
+              </a>
             </p>
           </div>
         </div>
@@ -107,7 +110,7 @@ function ScrapeCard({ comic, index, onDetails }: { comic: ComicsDataType, index:
               : 'bg-[#27b611] hover:bg-[#1d8b2d] text-gray-200 border border-[#7F8C8D]/10'
             }
           `}
-            onClick={() => console.log(comicsId)}
+            onClick={onScrape}
           >
             <RefreshCw size={12} className={scrapeState === 'QUEUED' ? 'animate-spin' : ''} />
             {scrapeState === 'pending' ? 'Scrape' : 'Re-Sync'}

@@ -34,6 +34,40 @@ export const scrapeImage = async (req, res) => {
   }
 }
 
+export const fetchScrapeDetails = async (req, res) => {
+  try {
+    const { comicsIDs } = req.body;
+
+    const comics = await ScrapedData.find({
+      comicsId: { $in: comicsIDs }
+    }).select("comicsId title chapters readable");
+
+    const comicsUrl = await ScrapeUrl.find({
+      comicsId: { $in: comicsIDs }
+    }).select("-_id");
+
+    if (comics?.length === 0)
+      return res.status(404).json({ message: "No comics found." });
+
+    const result = comicsUrl?.map((comic) => {
+      const comicsDetails = comics.find(c => c.comicsId === comic.comicsId);
+      const { title, chapters, readable } = comicDetails;
+
+      return {
+        comicsId: comic.comicsId,
+        chapterUrl: comic.chapterUrl,
+        pageUrl: comic.pageUrl,
+        title, chapters, readable
+      }
+    });
+
+    res.status(200).json(result);
+  } catch (err) {
+    console.log("Error in fetchScrapeDetails controller", err);
+    res.status(500).json({ message: "Internal server error" });
+  }
+}
+
 export const syncComics = async (req, res) => {
   try {
     const tag = req.query.tag ?? 'all';
@@ -104,7 +138,7 @@ export const syncComics = async (req, res) => {
       if (load === 0) {
         await isDataScraped(data);
       }
-
+      
       load++;
     } while (load < 2);
 

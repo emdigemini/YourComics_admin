@@ -5,9 +5,11 @@ import FilterBar from "../components/ui/FilterBar"
 import { useComics } from "../context/ComicsContext"
 import { useState } from "react"
 import Details from "../components/common/Details"
+import ScrapeComics from "../components/common/ScrapeComics"
 
 function ScrapeDashboard() {
   const [viewDetails, setViewDetails] = useState("");
+  const [scrapeComics, setScrapeComics] = useState<string[]>([]);
   const {
     tag, isLoading, comics, actionComics, 
     comedyComics, romanceComics, fantasyComics, 
@@ -27,6 +29,10 @@ function ScrapeDashboard() {
 
   const comicsId =
     data?.data.find(comic => comic.comicsId === viewDetails)?.comicsId || searchComics?.find(comic => comic.comicsId === viewDetails)?.comicsId;
+
+  const scrapeLists =
+    data?.data?.filter(comic => scrapeComics.includes(comic.comicsId))
+    ?.map(comic => comic.comicsId) ?? [];
 
   return (
     <div className="flex flex-col">
@@ -65,6 +71,7 @@ function ScrapeDashboard() {
                     comic={comic}
                     index={index+1}
                     onDetails={() => setViewDetails(comic.comicsId)}
+                    onScrape={() => setScrapeComics([comic.comicsId])}
                   />
                 )
               })
@@ -75,6 +82,7 @@ function ScrapeDashboard() {
                   comic={comic}
                   index={index+1}
                   onDetails={() => setViewDetails(comic.comicsId)}
+                  onScrape={() => setScrapeComics([comic.comicsId])}
                 />
               )
             })
@@ -82,6 +90,9 @@ function ScrapeDashboard() {
       </div>
         {comicsId && (
           <Details comicsId={comicsId} onClose={() => setViewDetails("")} />
+        )}
+        {scrapeLists?.length > 0 && (
+          <ScrapeComics scrapeLists={scrapeLists} onClose={() => setScrapeComics([])} />
         )}
     </div>
   )
