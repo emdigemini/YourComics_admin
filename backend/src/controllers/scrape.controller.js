@@ -8,13 +8,13 @@ import ScrapeUrl from "../model/ScrapeUrl.js";
 
 export const scrapeChapter = async (req, res) => {
   try {
+    const { limit } = req.params;
     const { url, comicsId } = req.body;
     if (!url || !comicsId)
       return res.status(400).json({ message: "All fields are required." });
-
-    const message = await scrapeChapterList(url, comicsId);
-
-    res.json(message);
+    
+    const message = await scrapeChapterList(url, comicsId, limit);
+    res.status(200).json({ message });
   } catch (err) {
     console.log("Error in scrapeChapter controller", err);
     res.status(500).json({ message: "Internal server error" });

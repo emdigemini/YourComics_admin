@@ -5,7 +5,7 @@ import * as cheerio from "cheerio";
 const id = "d8a959f7-648e-4c8d-8f23-f1f3f8e129f3";
 const urlToScrape = "https://mangakatana.com/manga/onepunch-man.437";
 // scrapeChapterList(urlToScrape, id)
-async function scrapeChapterList(urlToScrape, id) {
+async function scrapeChapterList(urlToScrape, id, limit) {
   if (!id) 
     return console.log("COMICS ID IS UNDEFINED!");
   if (!urlToScrape) 
@@ -17,7 +17,6 @@ async function scrapeChapterList(urlToScrape, id) {
   const chapterNums = [];
   const chapterTitles = [];
   const publishDates = [];
-  const limit = 100;
 
   $(".chapters .chapter a").each((index, el) => {
     if(index >= limit) return;
@@ -75,6 +74,7 @@ async function scrapeChapterList(urlToScrape, id) {
   }));
 
   await ChapterList.bulkWrite(operations);
+  return "CHAPTER LISTS STORED SUCCESSFULLY!";
 }
 
 export default scrapeChapterList

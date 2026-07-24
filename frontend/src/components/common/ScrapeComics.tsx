@@ -14,10 +14,16 @@ interface ScrapeDetails {
   readable: number;
 }
 
+interface ScrapeData {
+  url: string;
+  comicsId: string;
+}
 
 function ScrapeComics({ scrapeLists, onClose }: { scrapeLists: string[], onClose: () => void }) {
   const [ scrapeDetails, setScrapeDetails ] = useState<ScrapeDetails[]>([]);
   const [ loading, setLoading ] = useState(false);
+  const [ confirmData, setConfirmData ] = useState<ScrapeData | null>(null);
+  const [ limit, setLimit ] = useState<number>(1);
 
   const fetchScrapeDetails = useCallback(async () => {
     try { 
@@ -51,8 +57,30 @@ function ScrapeComics({ scrapeLists, onClose }: { scrapeLists: string[], onClose
         toast.error(err.response?.data?.message ?? "Something went wrong");
       } else {
         toast.error("Something went wrong");
+        console.log(err)
       }
     }
+  }
+
+  const scrapeData = async () => {
+    try {
+      console.log(confirmData)
+      const res = await axios.post(`${based_url}/comics/scrape-chapter?limit=${limit}`, confirmData);
+      toast.success(res.data.message)
+    } catch (err) {
+      if (axios.isAxiosError(err)) {
+        toast.error(err.response?.data?.message ?? "Something went wrong");
+      } else {
+        toast.error("Something went wrong");
+        console.log(err)
+      }
+    }
+  }
+
+  const onConfirmModal = ({ comicsId, url }: ScrapeData) => {
+    setConfirmData({
+      comicsId, url
+    })
   }
 
   useEffect(() => {
@@ -64,6 +92,55 @@ function ScrapeComics({ scrapeLists, onClose }: { scrapeLists: string[], onClose
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 p-6">
+
+      {confirmData && (
+        <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/30 p-6 select-none"
+          onClick={() => setConfirmData(null)}
+        >
+          <div className="w-70 bg-white border border-gray-200 rounded-lg p-5 shadow-sm"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex flex-col gap-2">
+              <label
+                htmlFor="number"
+                className="text-sm font-medium text-gray-700"
+              >
+                Maximum to scrape
+              </label>
+
+              <div className="flex items-center gap-3">
+                <input
+                  id="number"
+                  type="number"
+                  min={1}
+                  value={limit}
+                  placeholder="Enter limit"
+                  className="w-28 rounded-lg border border-gray-300 px-3 py-2 text-center text-lg font-semibold outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+                  onChange={(e) =>
+                    setLimit(Math.max(1, Number(e.target.value)))
+                  }
+                />
+
+                <span className="text-sm text-gray-500 whitespace-nowrap">
+                  limit
+                </span>
+
+                <button
+                  className="ml-auto rounded-lg bg-orange-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-orange-700 active:scale-95 cursor-pointer"
+                  onClick={() => scrapeData()}
+                >
+                  Confirm
+                </button>
+              </div>
+
+              <p className="text-xs text-gray-500">
+                Set the maximum number of chapters that will be scraped for each comic.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="w-full max-w-5xl max-h-[90vh] overflow-hidden rounded-2xl border border-[#2a2d36] bg-[#1b1d24] shadow-2xl">
 
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#2a2d36] bg-[#1b1d24] px-6 py-5">
@@ -105,6 +182,7 @@ function ScrapeComics({ scrapeLists, onClose }: { scrapeLists: string[], onClose
               <ScrapeLists 
                 scrapeDetails={scrapeDetails}
                 onChangeUrl={updateUrl}
+                onModal={onConfirmModal}
               />
             </div>
           ) : (
@@ -120,8 +198,7 @@ function ScrapeComics({ scrapeLists, onClose }: { scrapeLists: string[], onClose
   )
 }
 
-function ScrapeLists({ scrapeDetails, onChangeUrl }: { scrapeDetails: ScrapeDetails[], onChangeUrl: (data: scrapeUrl) => Promise<void> }) {
-
+function ScrapeLists({ scrapeDetails, onChangeUrl, onModal }: { scrapeDetails: ScrapeDetails[], onChangeUrl: (data: scrapeUrl) => Promise<void>, onModal:  (data: ScrapeData) => void}) {
   
   return (
     <div className="flex flex-col">
@@ -196,12 +273,14 @@ function ScrapeLists({ scrapeDetails, onChangeUrl }: { scrapeDetails: ScrapeDeta
 
               <button
                 className="rounded-lg border border-orange-500 px-4 py-2 text-xs font-medium text-orange-400 transition hover:bg-orange-500/10 cursor-pointer active:scale-98"
+                onClick={() => onModal({ comicsId, url: chapterUrl })}
               >
                 Scrape Chapter
               </button>
 
               <button
                 className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-medium text-white transition hover:bg-emerald-500 cursor-pointer active:scale-98"
+                onClick={() => onModal({ comicsId, url: pageUrl })}
               >
                 Scrape Images
               </button>
