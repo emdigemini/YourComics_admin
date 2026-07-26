@@ -8,11 +8,10 @@ import ScrapeUrl from "../model/ScrapeUrl.js";
 
 export const scrapeChapter = async (req, res) => {
   try {
-    const { limit } = req.params;
+    const { limit } = req.query;
     const { url, comicsId } = req.body;
-    if (!url || !comicsId)
+    if (!url || !comicsId || !limit)
       return res.status(400).json({ message: "All fields are required." });
-    
     const message = await scrapeChapterList(url, comicsId, limit);
     res.status(200).json({ message });
   } catch (err) {

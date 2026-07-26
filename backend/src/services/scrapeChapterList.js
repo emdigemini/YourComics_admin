@@ -1,10 +1,8 @@
 import axios from "axios";
 import ChapterList from "../model/ChapterList.js";
 import * as cheerio from "cheerio";
+import ScrapedData from "../model/ScrapedData.js";
 
-const id = "d8a959f7-648e-4c8d-8f23-f1f3f8e129f3";
-const urlToScrape = "https://mangakatana.com/manga/onepunch-man.437";
-// scrapeChapterList(urlToScrape, id)
 async function scrapeChapterList(urlToScrape, id, limit) {
   if (!id) 
     return console.log("COMICS ID IS UNDEFINED!");
@@ -52,6 +50,16 @@ async function scrapeChapterList(urlToScrape, id, limit) {
   // console.log("title:", chapterTitles.length)
   // console.log("publishAt:", publishDates.length)
 
+  await ScrapedData.findOneAndUpdate(
+    { comicsId: id },
+    { 
+      isScraped: true, 
+      scrapeState: 'active', 
+      chapters: chapterNums.length
+    },
+    { returnDocument: 'after' }
+  );
+
   const operations = scrapeData.map((chapter) => ({
     updateOne: {
       filter: {
@@ -60,6 +68,7 @@ async function scrapeChapterList(urlToScrape, id, limit) {
       },
       update: {
         $set: {
+
           title: chapter.title,
           publishAt: chapter.publishAt,
         },

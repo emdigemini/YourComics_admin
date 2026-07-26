@@ -30,9 +30,18 @@ function ScrapeDashboard() {
   const comicsId =
     data?.data.find(comic => comic.comicsId === viewDetails)?.comicsId || searchComics?.find(comic => comic.comicsId === viewDetails)?.comicsId;
 
-  const scrapeLists =
-    data?.data?.filter(comic => scrapeComics.includes(comic.comicsId))
-    ?.map(comic => comic.comicsId) ?? [];
+  if (!data) return;
+
+  const dataLists = data?.data
+    ?.filter(comic => scrapeComics.includes(comic.comicsId))
+    .map(comic => comic.comicsId);
+
+const scrapeLists =
+  dataLists?.length > 0
+    ? dataLists
+    : searchComics
+        ?.filter(comic => scrapeComics.includes(comic.comicsId))
+        .map(comic => comic.comicsId) ?? [];
 
   return (
     <div className="flex flex-col">

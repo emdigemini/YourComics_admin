@@ -43,6 +43,8 @@ const scrapedSchema = new mongoose.Schema({
   rank: Number
 }, { timestamps: true });
 
+
+
 const ScrapedData = mongoose.model('ScrapedData', scrapedSchema);
 
 export default ScrapedData

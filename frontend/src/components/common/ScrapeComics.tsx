@@ -64,7 +64,6 @@ function ScrapeComics({ scrapeLists, onClose }: { scrapeLists: string[], onClose
 
   const scrapeData = async () => {
     try {
-      console.log(confirmData)
       const res = await axios.post(`${based_url}/comics/scrape-chapter?limit=${limit}`, confirmData);
       toast.success(res.data.message)
     } catch (err) {
