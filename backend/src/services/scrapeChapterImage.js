@@ -9,13 +9,10 @@ import cloudinary from "../middleware/cloudinary.js";
 const urlImage = "https://mangakatana.com/manga/onepunch-man.437/c";
 const comicsId = "d8a959f7-648e-4c8d-8f23-f1f3f8e129f3";
 
-async function scrapeChapterImage(urlImage, comicsId, page) {
-  const limit = 1;
-  const offset = (page - 1) * limit;
-
+async function scrapeChapterImage(urlImage, comicsId, limit) {
   const comic = await ScrapedData.findOne({ comicsId });
   const isChapterExists = await ChapterList.find({ comicsId })
-    .sort({ chapter: -1 }).limit(limit).skip(offset);
+    .sort({ chapter: -1 }).limit(limit);
   if (!comic)
     return console.log("Comics not found.");
   if (isChapterExists.length === 0)

@@ -23,8 +23,11 @@ export const scrapeChapter = async (req, res) => {
 export const scrapeImage = async (req, res) => {
   try {
     const { url, comicsId } = req.body;
-    const { page } = req.params
-    const message = await scrapeChapterImage(url, comicsId, page);
+    const { limit } = req.query
+    if (!url || !comicsId || !limit)
+      return res.status(400).json({ message: "All fields are required." });
+
+    const message = await scrapeChapterImage(url, comicsId, limit);
 
     res.json(message);
   } catch (err) {
