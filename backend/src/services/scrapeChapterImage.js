@@ -5,11 +5,9 @@ import * as cheerio from "cheerio";
 import ScrapedData from "../model/ScrapedData.js";
 import cloudinary from "../middleware/cloudinary.js";
 
+async function scrapeChapterImage(url, comicsId, limit, io, socketId) {
+  io.to(socketId).emit('scrape-message', { message: 'Checking for data...' });
 
-const urlImage = "https://mangakatana.com/manga/onepunch-man.437/c";
-const comicsId = "d8a959f7-648e-4c8d-8f23-f1f3f8e129f3";
-
-async function scrapeChapterImage(urlImage, comicsId, limit) {
   const comic = await ScrapedData.findOne({ comicsId });
   const isChapterExists = await ChapterList.find({ comicsId })
     .sort({ chapter: -1 }).limit(limit);
@@ -26,7 +24,7 @@ async function scrapeChapterImage(urlImage, comicsId, limit) {
 
     const res = await Promise.all(
       batch.map(async (ch) =>
-        (await axios.get(`${urlImage}${ch.chapter}`)).data
+        (await axios.get(`${url}${ch.chapter}`)).data
       )
     );
 
@@ -39,7 +37,7 @@ async function scrapeChapterImage(urlImage, comicsId, limit) {
     return Function(`return ${match[1]}`)();
   });
 
-  console.log('Buffering images...');
+  io.to(socketId).emit('scrape-message', { message: 'Buffering images...' });
 
   const bufferedImages = await Promise.all(
     allImages.map(async (images) => {
@@ -55,7 +53,9 @@ async function scrapeChapterImage(urlImage, comicsId, limit) {
     })
   );
 
-  console.log('Buffered successfully!');
+  io.to(socketId).emit('buffer-finished', { message: 'Buffered successfully!' });
+
+  return;
 
   const isSuccess = await Promise.all(
     isChapterExists.map(async (ch, idx) => {

@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Props, ComicsType, ComicsDataType } from "..";
 import { ComicsContext } from "./ComicsContext";
 import axios from "axios";
 import { based_url } from "../services/axios";
 import toast from "react-hot-toast";
+import { io, Socket } from "socket.io-client";
 
 function ComicsProvider({ children }: Props) {
   const [ isLoading, setIsLoading ] = useState(false); 
@@ -20,6 +21,10 @@ function ComicsProvider({ children }: Props) {
   const [ scrapedComics, setScrapedComics ] = useState<ComicsType | null>(null);
   const [ pendingComics, setPendingComics ] = useState<ComicsType | null>(null);
   const [ recoComics, setRecoComics ] = useState<ComicsDataType[]>([]);
+
+  const [ connected, setConnected ] = useState(false);
+  const [ socketId, setSocketId ] = useState("");
+  const socketRef = useRef<Socket | null>(null);
 
   const fetchComicsByCat = useCallback(async ({
     tag,
@@ -135,8 +140,44 @@ function ComicsProvider({ children }: Props) {
     syncComics();
   }, [fetchComicsByCat, fetchManuallyAdded, tag]);
 
+  useEffect(() => {
+    const socket = io("http://localhost:5002", {
+      transports: ["websocket"],
+      withCredentials: true,
+      reconnectionAttempts: 30,
+      reconnectionDelay: 2000
+    });
+
+    socketRef.current = socket;
+
+    socket.on("connect", () => {
+      console.log("Connected successfully!");
+      setConnected(true);
+      setSocketId(socket.id ?? "");
+    })
+
+    socket.on("scrape-message", ({ message }: { message: string }) => {
+      toast.loading(message, {
+        id: "scrape-progress",
+      });
+    });
+
+    socket.on("buffer-finished", ({ message }: { message: string }) => {
+      toast.success(message, {
+        id: "scrape-progress",
+      });
+    });
+
+    return () => {
+      socket.off();
+      socket.disconnect();
+    };
+  }, []);
+
   return (
-    <ComicsContext.Provider value={{ tag, setTag, setIsLoading, isLoading, comics, actionComics, comedyComics, romanceComics, fantasyComics, sciFiComics, horrorComics, searchComics, manuallyAdded, scrapedComics, pendingComics, recoComics, searchData, fetchManuallyAdded, fetchRecommendations }}>
+    <ComicsContext.Provider value={{ tag, setTag, setIsLoading, isLoading, comics, actionComics, comedyComics, romanceComics, fantasyComics, sciFiComics, horrorComics, searchComics, manuallyAdded, scrapedComics, pendingComics, recoComics, searchData, fetchManuallyAdded, fetchRecommendations,
+    connected, socketId
+    }}>
       {children}
     </ComicsContext.Provider>
   )

@@ -21,6 +21,8 @@ type ComicsContextType = {
   searchData: (params: { title: string }) => Promise<void>;
   fetchManuallyAdded: (params: { page: number, reload: boolean }) => Promise<void>;
   fetchRecommendations: () => Promise<void>;
+  connected: boolean;
+  socketId: string;
 };
 
 export const ComicsContext = createContext<ComicsContextType | undefined>(undefined);

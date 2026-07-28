@@ -3,7 +3,7 @@ function socketIO(io, socket) {
 }
 
 function scrapeMessage(socket) {
-  io.on('')
+  console.log('connected!')
 } 
 
 export default socketIO

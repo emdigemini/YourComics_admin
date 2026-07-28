@@ -16,12 +16,13 @@ const io = new Server(server, {
   }
 });
 
-io.use('connection', socketIO);
+app.set("io", io);
+io.on('connection', (socket) => socketIO(io, socket));
 
 (async () => {
   try {
     await CONNECT_DB();
-    app.listen(PORT, () => console.log(`Server started on PORT: `, PORT));
+    server.listen(PORT, () => console.log(`Server started on PORT: `, PORT));
   } catch (err) {
     console.log("Server failed to start", err);
     process.exit(1);
