@@ -22,14 +22,11 @@ export const scrapeChapter = async (req, res) => {
 
 export const scrapeImage = async (req, res) => {
   try {
-    const { url, comicsId, missing, socketId } = req.body;
+    const { url, comicsId, socketId } = req.body;
     if (!url || !comicsId)
       return res.status(400).json({ message: "All fields are required." });
 
-    if (missing === 0)
-      return res.status(400).json({ message: "There's no data to scrape." })
-
-    const message = await scrapeChapterImage(url, comicsId, missing, req.app.get("io"), socketId);
+    const message = await scrapeChapterImage(url, comicsId, req.app.get("io"), socketId);
 
     res.json(message);
   } catch (err) {

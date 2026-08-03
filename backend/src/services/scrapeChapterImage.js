@@ -5,16 +5,25 @@ import * as cheerio from "cheerio";
 import ScrapedData from "../model/ScrapedData.js";
 import cloudinary from "../middleware/cloudinary.js";
 
-async function scrapeChapterImage(url, comicsId, limit, io, socketId) {
+async function scrapeChapterImage(url, comicsId, io, socketId) {
   io.to(socketId).emit('scrape-message', { message: 'Checking for data...' });
 
   const comic = await ScrapedData.findOne({ comicsId });
-  const isChapterExists = await ChapterList.find({ comicsId })
-    .sort({ chapter: -1 }).limit(limit);
+  const chapters = await ChapterList.countDocuments({ comicsId });
+  const readable = await ChapterImage.countDocuments({ comicsId })
+    .sort({ chapter: -1 });
+
+  const missing = chapters - readable;  
+
   if (!comic)
-    return console.log("Comics not found.");
-  if (isChapterExists.length === 0)
-    return console.log("No Chapter available.");
+    return io.to(socketId).emit('scrape-message', { message: 'Comics not found.' });
+  if (missing === 0)
+    return io.to(socketId).emit('scrape-message', { message: 'No chapter to scrape.' });
+
+  io.to(socketId).emit('scrape-message', { message: `Scraping ${missing} chapters...` });
+
+  const isChapterExists = await ChapterList.find({ comicsId })
+  .sort({ chapter: -1 }).limit(missing);
   
   const comicTitle = comic.title;
   const results = [];
