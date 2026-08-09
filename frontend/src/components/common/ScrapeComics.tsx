@@ -31,6 +31,8 @@ function ScrapeComics({ scrapeLists, onClose }: { scrapeLists: string[], onClose
   const [ chapterData, setChapterData ] = useState<ScrapeData | null>(null);
   const [ readableData, setReadableData ] = useState<ScrapeReadable | null>(null);
   const [ limit, setLimit ] = useState<number>(1);
+  const [ batchSize, setBatchSize ] = useState<number>(5);
+  const [ delaySecond, setDelaySecond ] = useState<number>(3);
 
   const fetchScrapeDetails = useCallback(async () => {
     try { 
@@ -90,7 +92,10 @@ function ScrapeComics({ scrapeLists, onClose }: { scrapeLists: string[], onClose
     }
 
     try {
-      const res = await axios.post(`${based_url}/comics/scrape-image`, { ...readableData, socketId });
+      const res = await axios.post(`${based_url}/comics/scrape-image`, {
+        ...readableData, socketId, 
+        batchSize, delaySecond
+      });
       toast.success(res.data.message, {
         id: "scrape-finished"
       });
@@ -208,6 +213,37 @@ function ScrapeComics({ scrapeLists, onClose }: { scrapeLists: string[], onClose
                   </span>
                 )}
               </p>
+
+              <div className="mt-4 flex items-center gap-6">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-sm font-medium text-gray-700">
+                    Batch Size
+                  </label>
+                  <input 
+                    type="number"
+                    value={batchSize}
+                    placeholder="Batch Size"
+                    className="w-28 rounded-lg border border-gray-300 px-3 py-2 text-center text-lg font-semibold outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+                    onChange={(e) =>
+                      setBatchSize(Math.max(1, Number(e.target.value)))
+                    }
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-sm font-medium text-gray-700">
+                    Delay Between Batches (Seconds)
+                  </label>
+                  <input 
+                    type="number"
+                    value={delaySecond}
+                    placeholder="Delay Between Batches (Seconds)"
+                    className="w-28 rounded-lg border border-gray-300 px-3 py-2 text-center text-lg font-semibold outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+                    onChange={(e) =>
+                      setDelaySecond(Math.max(1, Number(e.target.value)))
+                    }
+                  />
+                </div>
+              </div>
 
               {readableData?.missing > 0 && (
                 <p className="mt-2 text-sm text-gray-500">
@@ -401,4 +437,4 @@ function ScrapeLists({ scrapeDetails, onChangeUrl, onModal, onReadable }
   )
 }
 
-export default ScrapeComics
+export default ScrapeComics;

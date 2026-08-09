@@ -4,16 +4,22 @@ import ChapterList from "../model/ChapterList.js";
 import * as cheerio from "cheerio";
 import ScrapedData from "../model/ScrapedData.js";
 import cloudinary from "../middleware/cloudinary.js";
+import { sleep } from "../utils/utils.js";
 
-async function scrapeChapterImage(url, comicsId, io, socketId) {
+async function scrapeChapterImage(url, comicsId, io, socketId, batchSize, delaySecond) {
   io.to(socketId).emit('scrape-message', { message: 'Checking for data...' });
 
   const comic = await ScrapedData.findOne({ comicsId });
-  const chapters = await ChapterList.countDocuments({ comicsId });
-  const readable = await ChapterImage.countDocuments({ comicsId })
+  const chapters = await ChapterList.find({ comicsId })
+    .sort({ chapter: -1 });
+  const readable = await ChapterImage.find({ comicsId })
     .sort({ chapter: -1 });
 
-  const missing = chapters - readable;  
+  const readableChapters = new Set(readable.map((r) => r.chapter));
+
+  const missingChapters = chapters.filter((ch) => !readableChapters.has(ch.chapter));
+
+  const missing = missingChapters.length;
 
   if (!comic)
     return io.to(socketId).emit('scrape-message', { message: 'Comics not found.' });
@@ -22,14 +28,14 @@ async function scrapeChapterImage(url, comicsId, io, socketId) {
 
   io.to(socketId).emit('scrape-message', { message: `Scraping ${missing} chapters...` });
 
-  const isChapterExists = await ChapterList.find({ comicsId })
-  .sort({ chapter: -1 }).limit(missing);
-  
   const comicTitle = comic.title;
   const results = [];
 
-  for (let i = 0; i < isChapterExists.length; i += 5) {
-    const batch = isChapterExists.slice(i, i + 5);
+  const BATCH_SIZE = batchSize || 5;
+  const DELAY_MS = delaySecond ? delaySecond * 1000 : 3000;
+
+  for (let i = 0; i < missingChapters.length; i += BATCH_SIZE) {
+    const batch = missingChapters.slice(i, i + BATCH_SIZE);
 
     const res = await Promise.all(
       batch.map(async (ch) =>
@@ -38,6 +44,13 @@ async function scrapeChapterImage(url, comicsId, io, socketId) {
     );
 
     results.push(...res);
+
+    if (i + batch.length < missingChapters.length) {
+      io.to(socketId).emit('scrape-message', {
+        message: `BATCH ${Math.floor(i / BATCH_SIZE) + 1}: Pausing for ${DELAY_MS / 1000} seconds between batches...`
+      });
+      await sleep(DELAY_MS);
+    }
   }
 
   const allImages = results.map((html) => {
@@ -48,26 +61,38 @@ async function scrapeChapterImage(url, comicsId, io, socketId) {
 
   io.to(socketId).emit('scrape-message', { message: 'Buffering images...' });
 
-  const bufferedImages = await Promise.all(
-    allImages.map(async (images) => {
-      return Promise.all(
+  const bufferedImages = [];
+
+  for (let i = 0; i < missingChapters.length; i += 50) {
+    const batch = allImages.slice(i, i + 50);
+    for (let j = 0; j < batch.length; j++) {
+      const images = batch[j];
+
+      io.to(socketId).emit('scrape-message', { message: `Buffering chapter ${missingChapters[i + j].chapter}...` });
+
+      const buffers = await Promise.all(
         images.map(async (url) => {
-          const res = await axios.get(url, {
+          const { data } = await axios.get(url, {
             responseType: "arraybuffer",
+            timeout: 15000,
           });
-          
-          return Buffer.from(res.data);
+
+          return Buffer.from(data);
         })
       );
-    })
-  );
+
+      bufferedImages.push(buffers);
+    }
+
+    io.to(socketId).emit('scrape-message', { message: `Buffered ${bufferedImages.length} of ${missingChapters.length / 50} chapters...` });
+    await sleep(60000);
+  }
 
   io.to(socketId).emit('buffer-finished', { message: 'Buffered successfully!' });
 
-  return;
-
   const isSuccess = await Promise.all(
-    isChapterExists.map(async (ch, idx) => {
+    missingChapters.map(async (ch, idx) => {
+      io.to(socketId).emit('scrape-message', { message: `Uploading chapter ${ch.chapter}...` });
       const image_url = await uploadImagesToCloudinary(
         bufferedImages[idx],
         comicTitle,
@@ -87,7 +112,7 @@ async function scrapeChapterImage(url, comicsId, io, socketId) {
   const failed = isSuccess.length - success;
 
   return `Done. Success: ${success}, Failed: ${failed}`;
-};
+}
 
 async function uploadImagesToCloudinary(images, comicTitle, chapter, chapterId) {
   const urls = [];

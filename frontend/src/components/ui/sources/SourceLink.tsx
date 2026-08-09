@@ -1,20 +1,19 @@
 import { useState } from "react";
 
-export default function SourceLink({ label1, label2 }: { label1: string, label2: string }) {
+export default function SourceLink({ label1 }: { label1: string }) {
   const [ editChaptLink, setEditChaptLink ] = useState(false);
 
   return (
     <div className="flex flex-col gap-2 h-max w-full text-sm">
-      <p className="font-semibold text-gray-200 text-sm">{label1}</p>
       
       {/* Container ng Box */}
       <div className="border border-[#282D3E] rounded-md overflow-hidden flex flex-col">
         <label 
           className="bg-[#282D3E] text-gray-400 text-[11px] font-medium uppercase px-3 py-2 cursor-pointer select-none"
-          htmlFor={label2}
+          htmlFor={label1}
           onDoubleClick={() => setEditChaptLink(prev => !prev)}
         >
-          {label2}
+          {label1}
         </label>
 
         <div className={`px-3 py-2.5 flex items-center min-h-10 w-full
@@ -22,7 +21,7 @@ export default function SourceLink({ label1, label2 }: { label1: string, label2:
           `}>
           {editChaptLink ? (
             <input 
-              id={label2} 
+              id={label1} 
               type="text" 
               value="https://mangakatana.com/manga/onepunch-man.437" 
               className="bg-transparent text-gray-200 w-full outline-none text-xs"

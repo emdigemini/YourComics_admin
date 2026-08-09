@@ -1,9 +1,11 @@
 import axios from "axios";
+import { sleep } from "../utils/utils.js"
 import ChapterList from "../model/ChapterList.js";
 import ChapterImage from "../model/ChapterImage.js";
 import ScrapedData from "../model/ScrapedData.js";
 
 const MANGADEX_API="https://api.mangadex.org";
+const MANGAKATANA_URL="https://mangakatana.com/";
 export const fetchByTags = async (req, res) => {
   try {
     const page = Math.min(
@@ -30,6 +32,9 @@ export const fetchByTags = async (req, res) => {
         const altEnTitle = attrs.altTitles.find(t => t.en)?.en;
         const title = attrs.title.en || altEnTitle
           || attrs.title["ja-ro"] || attrs.title["ko-ro"];
+        const altTitles = attrs.altTitles
+          .flatMap((alt) => Object.values(alt));
+
         const mangaId = manga.id;
         const status = attrs.status;
         const description = attrs.description?.en || null;
@@ -61,7 +66,8 @@ export const fetchByTags = async (req, res) => {
 
         return {
           comicsId: mangaId,
-          title, 
+          title,
+          altTitles,
           status,
           description,
           coverUrl,

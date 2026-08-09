@@ -7,6 +7,7 @@ const scrapedSchema = new mongoose.Schema({
     required: true
   },
   title: String,
+  altTitles: [String],
   status: String,
   description: String,
   coverUrl: {
