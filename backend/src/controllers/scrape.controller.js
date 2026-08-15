@@ -4,7 +4,6 @@ import ScrapedData from "../model/ScrapedData.js";
 import ChapterList from "../model/ChapterList.js";
 import ChapterImage from "../model/ChapterImage.js";
 import isDataScraped from "../services/isDataScraped.js";
-import ScrapeUrl from "../model/ScrapeUrl.js";
 
 export const scrapeChapter = async (req, res) => {
   try {
@@ -47,49 +46,14 @@ export const fetchScrapeDetails = async (req, res) => {
     const { comicsIDs } = req.body;
 
     const comics = await ScrapedData.find({
-      comicsId: { $in: comicsIDs }
-    }).select("comicsId title chapters readable");
-
-    const comicsUrl = await ScrapeUrl.find({
-      comicsId: { $in: comicsIDs }
-    }).select("-_id");
-
-    const existingIds = new Set(comicsUrl.map(c => c.comicsId));
-
-    const notExists = comicsIDs.filter(comic => !existingIds.has(comic));
+      comicsId: { $in: comicsIDs },
+      chapterNumSrc: { $ne: '' }
+    }).select("comicsId title chapters readable chapterNumSrc chapterPageSrc");
 
     if (comics?.length === 0)
       return res.status(404).json({ message: "No comics found." });
 
-    if (notExists.length > 0) {
-      await ScrapeUrl.bulkWrite(
-        notExists.map(id => ({
-          updateOne: {
-            filter: { comicsId: id },
-            update: { $setOnInsert: { comicsId: id } },
-            upsert: true,
-          },
-        }))
-      );
-    }
-
-    const urls = await ScrapeUrl.find({
-      comicsId: { $in: comicsIDs }
-    }).select("-_id");
-
-    const result = urls?.map((comic) => {
-      const comicsDetails = comics.find(c => c.comicsId === comic.comicsId);
-      const { title, chapters, readable } = comicsDetails;
-
-      return {
-        comicsId: comic.comicsId,
-        chapterUrl: comic.chapterUrl,
-        pageUrl: comic.pageUrl,
-        title, chapters, readable
-      }
-    });
-
-    res.status(200).json(result);
+    res.status(200).json(comics);
   } catch (err) {
     console.log("Error in fetchScrapeDetails controller", err);
     res.status(500).json({ message: "Internal server error" });
@@ -252,14 +216,11 @@ export const fetchDetails = async (req, res) => {
     const readable = await ChapterImage.find({ comicsId })
       .select("-_id chapterId")
       .sort({ chapter: -1 });
-    const url = await ScrapeUrl.findOne({ comicsId })
-      .select("-_id -comicsId");
     
     const result = {
       comics,
       chapters, 
-      readable,
-      url
+      readable
     }
     res.status(200).json(result);
   } catch (err) {
@@ -320,25 +281,41 @@ export const syncRecommendations = async (req, res) => {
 export const changeScrapeUrl = async (req, res) => {
   try {
     const { id } = req.params;
-    const { chapterUrl, pageUrl } = req.body;
+    const { chapterNumSrc, chapterPageSrc } = req.body;
 
-    const result = {
-      chapterUrl,
-      pageUrl
+    const url1 = chapterNumSrc?.toLowerCase() || '';
+    const url2 = chapterPageSrc?.toLowerCase() || '';
+    const result = {};
+
+    if (url1 !== '') {
+      if (!"https:".startsWith(url1) && !url1.startsWith("https:"))
+        return res.status(400).json({
+          message: "Source URL must start with 'https://'"
+        });
+      result.chapterNumSrc = url1;
     }
 
-    const url = await ScrapeUrl.findOneAndUpdate(
+    if (url2 !== '') {
+      if (!"https:".startsWith(url2) && !url2.startsWith("https:"))
+        return res.status(400).json({
+          message: "Source URL must start with 'https://'"
+        });
+      result.chapterPageSrc = url2;
+    }
+
+    const comics = await ScrapedData.findOneAndUpdate(
       { comicsId: id },
       { $set: result },
       {
         upsert: true,
         returnDocument: 'after'
       }
-    )
+    ).select("-_id -genres -themes -contentWarnings -covercomics");
 
-    res.status(200).json({ url });
+
+    res.status(200).json({ comics });
   } catch (err) {
-    console.log("Error in syncRecommendations controller", err);
+    console.log("Error in changeScrapeUrl controller", err);
     res.status(500).json({ message: "Internal server error" });
   }
 }

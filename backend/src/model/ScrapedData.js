@@ -41,6 +41,16 @@ const scrapedSchema = new mongoose.Schema({
     type: Boolean,
     default: false,
   },
+  chapterNumSrc: {
+    type: String,
+    default: '',
+    match: /^https:\/\//
+  },
+  chapterPageSrc: {
+    type: String,
+    default: '' ,
+    match: /^https:\/\//
+  },
   rank: Number
 }, { timestamps: true });
 

@@ -6,111 +6,165 @@ import ScrapedData from "../model/ScrapedData.js";
 
 const MANGADEX_API="https://api.mangadex.org";
 const MANGAKATANA_URL="https://mangakatana.com/";
+
 export const fetchByTags = async (req, res) => {
   try {
-    const page = Math.min(
-      Math.max(Number(req.query.page) || 1, 1),
-      20
-    );
     const limit = 100;
-    const offset = (page - 1) * limit;
+    const totalPages = 20;
 
-    const params = {
-      "order[followedCount]": "desc",
-      "includes[]": ["cover_art"],
-      limit,
-      offset,
-    };
+    let totalNewAdded = 0;
+    let totalUpdated = 0;
 
-    const { data } = await axios.get(`${MANGADEX_API}/manga`, {
-      params
-    });
+    for (let page = 1; page <= totalPages; page++) {
+      const offset = (page - 1) * limit;
 
-    const result = await Promise.all(
-      data.data.map(async (manga, index) => {
-        const attrs = manga.attributes;
-        const altEnTitle = attrs.altTitles.find(t => t.en)?.en;
-        const title = attrs.title.en || altEnTitle
-          || attrs.title["ja-ro"] || attrs.title["ko-ro"];
-        const altTitles = attrs.altTitles
-          .flatMap((alt) => Object.values(alt));
+      console.log(`Fetching MangaDex page ${page}/${totalPages}...`);
 
-        const mangaId = manga.id;
-        const status = attrs.status;
-        const description = attrs.description?.en || null;
+      const params = {
+        "order[followedCount]": "desc",
+        "includes[]": ["cover_art"],
+        limit,
+        offset,
+      };
 
-        const coverArt = manga.relationships.
-        find((r) => r.type === "cover_art" );
-        const coverFileName = coverArt?.attributes?.fileName || null;
-        const coverUrl = `https://uploads.mangadex.org/covers/${manga.id}/${coverFileName}`;
-          
-        const hasChapters = await ChapterList.exists({ comicsId: mangaId });
-        const hasImages = await ChapterImage.exists({ comicsId: mangaId });
+      const { data } = await axios.get(`${MANGADEX_API}/manga`, {
+        params
+      });
 
-        let isScraped = false;
-        let chapters = 0;
-        if (hasChapters) {
-          isScraped = true;
-          chapters = await ChapterList.countDocuments({ comicsId: mangaId });
+      const result = await Promise.all(
+        data.data.map(async (manga, index) => {
+          const attrs = manga.attributes;
+
+          const altEnTitle = attrs.altTitles.find(t => t.en)?.en;
+
+          const title =
+            attrs.title.en ||
+            altEnTitle ||
+            attrs.title["ja-ro"] ||
+            attrs.title["ko-ro"];
+
+          const altTitles = attrs.altTitles
+            .flatMap((alt) => Object.values(alt));
+
+          const mangaId = manga.id;
+          const status = attrs.status;
+          const description = attrs.description?.en || null;
+
+          const coverArt = manga.relationships.find(
+            (r) => r.type === "cover_art"
+          );
+
+          const coverFileName = coverArt?.attributes?.fileName || null;
+
+          const coverUrl = coverFileName
+            ? `https://uploads.mangadex.org/covers/${manga.id}/${coverFileName}`
+            : null;
+
+          const hasChapters = await ChapterList.exists({
+            comicsId: mangaId
+          });
+
+          const hasImages = await ChapterImage.exists({
+            comicsId: mangaId
+          });
+
+          let isScraped = false;
+          let chapters = 0;
+
+          if (hasChapters) {
+            isScraped = true;
+
+            chapters = await ChapterList.countDocuments({
+              comicsId: mangaId
+            });
+          }
+
+          let readable = 0;
+
+          if (hasImages) {
+            readable = await ChapterImage.countDocuments({
+              comicsId: mangaId
+            });
+          }
+
+          const getTagsByGroup = (group) =>
+            attrs.tags
+              .filter((tag) => tag.attributes.group === group)
+              .map((tag) => tag.attributes.name.en.toLowerCase());
+
+          return {
+            comicsId: mangaId,
+            title,
+            altTitles,
+            status,
+            description,
+            coverUrl,
+
+            genres: getTagsByGroup("genre"),
+            themes: getTagsByGroup("theme"),
+            contentWarnings: getTagsByGroup("content"),
+
+            isScraped,
+            scrapeState: isScraped ? "" : "pending",
+
+            chapters,
+            readable,
+
+            chapterNumSrc: "",
+            chapterPageSrc: "",
+
+            rank: offset + index + 1
+          };
+        })
+      );
+
+      const operations = result.map((comic) => ({
+        updateOne: {
+          filter: {
+            comicsId: comic.comicsId
+          },
+          update: {
+            $set: comic
+          },
+          upsert: true
         }
+      }));
 
-        let readable = 0;
-        if (hasImages) {
-          readable = await ChapterImage.countDocuments({ comicsId: mangaId });
-        }
+      const bulkResult = await ScrapedData.bulkWrite(operations);
 
-        const getTagsByGroup = (group) =>
-          attrs.tags
-            .filter((tag) => tag.attributes.group === group)
-            .map((tag) => tag.attributes.name.en.toLowerCase());
+      totalNewAdded += bulkResult.upsertedCount;
+      totalUpdated += bulkResult.modifiedCount;
 
-        return {
-          comicsId: mangaId,
-          title,
-          altTitles,
-          status,
-          description,
-          coverUrl,
-          genres: getTagsByGroup("genre"),
-          themes: getTagsByGroup("theme"),
-          contentWarnings: getTagsByGroup("content"),
-          isScraped,
-          scrapeState: isScraped ? "" : "pending",
-          chapters,
-          readable,
-          rank: offset + index + 1
-        };
-      })
-    );
+      console.log(
+        `Page ${page} done | Added: ${bulkResult.upsertedCount} | Updated: ${bulkResult.modifiedCount}`
+      );
 
-    const operations = result.map((comic) => ({
-      updateOne: {
-        filter: {
-          comicsId: comic.comicsId,
-        },
-        update: {
-          $set: comic,
-        },
-        upsert: true,
-      },
-    }));
+      if (page < totalPages) {
+        await sleep(5000);
+      }
+    }
 
-    const bulkResult = await ScrapedData.bulkWrite(operations);
-    const newAdded = bulkResult.upsertedCount;
-    const updated = bulkResult.modifiedCount;
     const total = await ScrapedData.countDocuments();
 
     res.json({
-      result: { total, newAdded, updated },
+      message: "All 20 pages fetched successfully",
+      result: {
+        total,
+        newAdded: totalNewAdded,
+        updated: totalUpdated
+      },
       limit,
-      offset,
-      page
+      pages: totalPages
     });
+
   } catch (err) {
     console.error("fetchByTags error:", err.message);
-    res.status(500).json({ message: `Failed to fetch ${req.query.tag} comics` });
+
+    res.status(500).json({
+      message: "Failed to fetch comics"
+    });
   }
-}
+};
 
 export const fetchById = async (req, res) => {
   try {

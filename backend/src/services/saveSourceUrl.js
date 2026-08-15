@@ -6,9 +6,10 @@ import { sleep } from "../utils/utils.js";
 const saveSourceUrl = async (sourceUrl) => {
   const comics = await ScrapedData.find()
     .select("title altTitles comicsId -_id")
-    .limit(20)
+    .limit(10)
+    .skip(90)
     .sort({ rank: 1 });
-
+  
   const results = [];
 
   for (let i = 0; i < comics.length; i++) {
@@ -37,7 +38,7 @@ const saveSourceUrl = async (sourceUrl) => {
       `Processed ${Math.min(i + 1, comics.length)}/${comics.length}`
     );
 
-    await sleep(3000);
+    await sleep(10000);
   }
 
   const successCount = results.filter((result) => result.sourceId !== null).length;
@@ -47,56 +48,69 @@ const saveSourceUrl = async (sourceUrl) => {
 };
 
 async function getSourceIdFromUrl({ url, title, altTitles }) {
-  const searchTitles = [
-    title,
-    ...(altTitles ?? []),
-  ];
+  try {
+    const searchTitles = [
+      title,
+      ...(altTitles ?? []),
+    ];
 
-  for (const searchTitle of searchTitles) {
-    const searchUrl =
-      `${url.toLowerCase()}/?search=${encodeURIComponent(searchTitle)}&search_by=m_name`;
+    for (const searchTitle of searchTitles) {
+      const searchUrl =
+        `${url.toLowerCase()}/?search=${encodeURIComponent(searchTitle)}&search_by=m_name`;
 
-    // console.log(`Searching MangaKatana: ${searchTitle}`);
+      // console.log(`Searching MangaKatana: ${searchTitle}`);
 
-    const { data } = await axios.get(searchUrl);
+      const { data } = await axios.get(searchUrl);
 
-    const $ = cheerio.load(data);
+      const $ = cheerio.load(data);
 
-    let matchedManga = null;
+      let matchedManga = null;
 
-    $("a[href*='/manga/']").each((_, el) => {
-      const mangaTitle = $(el).text().trim();
-      const href = $(el).attr("href");
+      $("a[href*='/manga/']").each((_, el) => {
+        const mangaTitle = $(el).text().trim();
+        const href = $(el).attr("href");
+        const url = new URL(href);
 
-      if (!mangaTitle || !href) return;
-      if (/\/c[\d.]+$/.test(href)) return;
-      if (/\/(c|fc)$/.test(href)) return;
+        if (!mangaTitle || !href) return;
+        if (url.hostname !== "mangakatana.com") return;
+        if (/\/(?:c[\d.]+|c|fc)$/.test(url.pathname)) return;
 
-      const isMatch = searchTitles.some(
-        (t) =>
-          normalizeTitle(t) === normalizeTitle(mangaTitle)
-      );
+        console.log('manga title: ', mangaTitle);
 
-      if (isMatch) {
-        matchedManga = {
-          title: mangaTitle,
-          href,
-          searchedTitle: searchTitle,
-        };
-        
-        return false;
+        const isMatch = searchTitles.some(
+          (t) =>
+            normalizeTitle(t) === normalizeTitle(mangaTitle)
+        );
+
+        if (isMatch) {
+          matchedManga = {
+            title: mangaTitle,
+            href,
+            searchedTitle: searchTitle,
+          };
+          
+          return false;
+        }
+      });
+
+      if (matchedManga) {
+        console.log("MATCH FOUND:", matchedManga.title, "for searched title:", matchedManga.searchedTitle);
+        return matchedManga;
       }
-    });
+    }
 
-    if (matchedManga) {
-      console.log("MATCH FOUND:", matchedManga.title, "for searched title:", matchedManga.searchedTitle);
-      return matchedManga;
+    console.log(`No MangaKatana match found for: ${title}`);
+
+    return null;
+  } catch (error) {
+    if (error.response?.status === 429) {
+      console.log("⚠️ MangaKatana rate limit reached!");
+      await sleep(60_000);
+    } else {
+      console.error("Scraping failed:", error.message);
     }
   }
 
-  console.log(`No MangaKatana match found for: ${title}`);
-
-  return null;
 }
 
 function normalizeTitle(title) {

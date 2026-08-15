@@ -9,8 +9,8 @@ import { useComics } from "../../context/ComicsContext";
 interface ScrapeDetails {
   comicsId: string;
   title: string;
-  chapterUrl: string;
-  pageUrl: string;
+  chapterNumSrc: string;
+  chapterPageSrc: string;
   chapters: number;
   readable: number;
 }
@@ -55,10 +55,10 @@ function ScrapeComics({ scrapeLists, onClose }: { scrapeLists: string[], onClose
     }
   }, [scrapeLists]);
 
-  const updateUrl = async ({ comicsId, chapterUrl, pageUrl }: scrapeUrl) => {
+  const updateUrl = async ({ comicsId, chapterNumSrc, chapterPageSrc }: scrapeUrl) => {
     try {
       await axios.patch(`${based_url}/comics/update-url/${comicsId}`, {
-        chapterUrl, pageUrl
+        chapterNumSrc, chapterPageSrc
       });
       await fetchScrapeDetails();
     } catch (err) {
@@ -346,8 +346,8 @@ function ScrapeLists({ scrapeDetails, onChangeUrl, onModal, onReadable }
         const {
           comicsId, 
           title,
-          chapterUrl,
-          pageUrl,
+          chapterNumSrc,
+          chapterPageSrc,
           chapters,
           readable
         } = comic;
@@ -382,9 +382,9 @@ function ScrapeLists({ scrapeDetails, onChangeUrl, onModal, onReadable }
 
               <input
                 id={`chapter-${comicsId}`}
-                value={chapterUrl}
+                value={chapterNumSrc}
                 className="w-70 bg-[#181a20] text-gray-200 text-xs rounded-lg border border-[#2a2d36] px-3 py-2 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
-                onChange={(e) => onChangeUrl({ comicsId, chapterUrl: e.target.value })}
+                onChange={(e) => onChangeUrl({ comicsId, chapterNumSrc: e.target.value })}
               />
             </div>
 
@@ -403,9 +403,9 @@ function ScrapeLists({ scrapeDetails, onChangeUrl, onModal, onReadable }
 
               <input
                 id={`page-${comicsId}`}
-                value={pageUrl}
+                value={chapterPageSrc}
                 className="w-70 bg-[#181a20] text-gray-200 text-xs rounded-lg border border-[#2a2d36] px-3 py-2 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
-                onChange={(e) => onChangeUrl({ comicsId, pageUrl: e.target.value })}
+                onChange={(e) => onChangeUrl({ comicsId, chapterPageSrc: e.target.value })}
               />
             </div>
 
@@ -413,7 +413,7 @@ function ScrapeLists({ scrapeDetails, onChangeUrl, onModal, onReadable }
 
               <button
                 className="rounded-lg border border-orange-500 px-4 py-2 text-xs font-medium text-orange-400 transition hover:bg-orange-500/10 cursor-pointer active:scale-98"
-                onClick={() => onModal({ comicsId, url: chapterUrl })}
+                onClick={() => onModal({ comicsId, url: chapterNumSrc })}
               >
                 Scrape Chapter
               </button>
@@ -422,7 +422,7 @@ function ScrapeLists({ scrapeDetails, onChangeUrl, onModal, onReadable }
                 className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-medium text-white transition hover:bg-emerald-500 cursor-pointer active:scale-98"
                 onClick={() => {
                   const missing = chapters - readable;
-                  onReadable({ comicsId, url: pageUrl, missing });
+                  onReadable({ comicsId, url: chapterPageSrc, missing });
                 }}
               >
                 Scrape Images

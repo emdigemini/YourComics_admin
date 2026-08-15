@@ -13,6 +13,8 @@ export type ComicsDataType = {
   readable: number;
   manuallyAdded?: boolean;
   isRecommended?: boolean;
+  chapterNumSrc?: string;
+  chapterPageSrc?: string;
   rank: number;
 };
 
@@ -30,6 +32,6 @@ export type ComicsType = {
 
 export interface scrapeUrl {
   comicsId?: string;
-  chapterUrl?: string;
-  pageUrl?: string
+  chapterNumSrc?: string
+  chapterPageSrc?: string;
 }
