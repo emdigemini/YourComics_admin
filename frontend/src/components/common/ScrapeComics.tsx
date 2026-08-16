@@ -27,6 +27,7 @@ interface ScrapeReadable extends ScrapeData {
 function ScrapeComics({ scrapeLists, onClose }: { scrapeLists: string[], onClose: () => void }) {
   const { socketId } = useComics();
   const [ scrapeDetails, setScrapeDetails ] = useState<ScrapeDetails[]>([]);
+  const [ url, setUrl ] = useState<ScrapeDetails | null>(null);
   const [ loading, setLoading ] = useState(false);
   const [ chapterData, setChapterData ] = useState<ScrapeData | null>(null);
   const [ readableData, setReadableData ] = useState<ScrapeReadable | null>(null);
@@ -57,10 +58,10 @@ function ScrapeComics({ scrapeLists, onClose }: { scrapeLists: string[], onClose
 
   const updateUrl = async ({ comicsId, chapterNumSrc, chapterPageSrc }: scrapeUrl) => {
     try {
-      await axios.patch(`${based_url}/comics/update-url/${comicsId}`, {
+      const res = await axios.patch(`${based_url}/comics/update-url/${comicsId}`, {
         chapterNumSrc, chapterPageSrc
       });
-      await fetchScrapeDetails();
+      setUrl(res.data.comics);
     } catch (err) {
       if (axios.isAxiosError(err)) {
         toast.error(err.response?.data?.message ?? "Something went wrong");
@@ -329,6 +330,7 @@ function ScrapeComics({ scrapeLists, onClose }: { scrapeLists: string[], onClose
               <p className="dark:text-white uppercase">Total: {scrapeDetails.length}</p>
               <ScrapeLists 
                 scrapeDetails={scrapeDetails}
+                url={url}
                 onChangeUrl={updateUrl}
                 onModal={onConfirmModal}
                 onReadable={onConfirmModal2}
@@ -347,20 +349,20 @@ function ScrapeComics({ scrapeLists, onClose }: { scrapeLists: string[], onClose
   )
 }
 
-function ScrapeLists({ scrapeDetails, onChangeUrl, onModal, onReadable }
-  : { scrapeDetails: ScrapeDetails[], onChangeUrl: (data: scrapeUrl) 
+function ScrapeLists({ scrapeDetails, url, onChangeUrl, onModal, onReadable }
+  : { scrapeDetails: ScrapeDetails[], url: ScrapeDetails | null, onChangeUrl: (data: scrapeUrl) 
   => Promise<void>, onModal: (data: ScrapeData) => void, onReadable: (data: ScrapeReadable) => void }) 
   {
-  
+
   return (
     <div className="flex flex-col">
       {scrapeDetails?.map((comic) => {
         const {
           comicsId, 
           title,
+          chapters,
           chapterNumSrc,
           chapterPageSrc,
-          chapters,
           readable
         } = comic;
 
@@ -394,7 +396,7 @@ function ScrapeLists({ scrapeDetails, onChangeUrl, onModal, onReadable }
 
               <input
                 id={`chapter-${comicsId}`}
-                value={chapterNumSrc}
+                value={url?.chapterNumSrc || chapterNumSrc}
                 className="w-70 bg-[#181a20] text-gray-200 text-xs rounded-lg border border-[#2a2d36] px-3 py-2 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
                 onChange={(e) => onChangeUrl({ comicsId, chapterNumSrc: e.target.value })}
               />
@@ -415,7 +417,7 @@ function ScrapeLists({ scrapeDetails, onChangeUrl, onModal, onReadable }
 
               <input
                 id={`page-${comicsId}`}
-                value={chapterPageSrc}
+                value={url?.chapterPageSrc || chapterPageSrc}
                 className="w-70 bg-[#181a20] text-gray-200 text-xs rounded-lg border border-[#2a2d36] px-3 py-2 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
                 onChange={(e) => onChangeUrl({ comicsId, chapterPageSrc: e.target.value })}
               />
@@ -425,7 +427,7 @@ function ScrapeLists({ scrapeDetails, onChangeUrl, onModal, onReadable }
 
               <button
                 className="rounded-lg border border-orange-500 px-4 py-2 text-xs font-medium text-orange-400 transition hover:bg-orange-500/10 cursor-pointer active:scale-98"
-                onClick={() => onModal({ comicsId, url: chapterNumSrc })}
+                onClick={() => onModal({ comicsId, url: url?.chapterNumSrc || chapterNumSrc })}
               >
                 Scrape Chapter
               </button>
@@ -434,7 +436,7 @@ function ScrapeLists({ scrapeDetails, onChangeUrl, onModal, onReadable }
                 className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-medium text-white transition hover:bg-emerald-500 cursor-pointer active:scale-98"
                 onClick={() => {
                   const missing = chapters - readable;
-                  onReadable({ comicsId, url: chapterPageSrc, missing });
+                  onReadable({ comicsId, url: url?.chapterPageSrc || chapterPageSrc, missing });
                 }}
               >
                 Scrape Images

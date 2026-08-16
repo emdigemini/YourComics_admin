@@ -314,7 +314,7 @@ export const changeScrapeUrl = async (req, res) => {
         upsert: true,
         returnDocument: 'after'
       }
-    ).select("-_id -genres -themes -contentWarnings -covercomics");
+    ).select("comicsId title chapters readable chapterNumSrc chapterPageSrc");
 
 
     res.status(200).json({ comics });
