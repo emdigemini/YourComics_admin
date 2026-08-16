@@ -71,10 +71,17 @@ function ScrapeComics({ scrapeLists, onClose }: { scrapeLists: string[], onClose
     }
   }
 
-  const scrapeData = async () => {
+  const scrapeChapterNum = async () => {
+    if (loading) return;
     try {
+      setLoading(true);
+      const toastId = toast.loading(`Scraping (${limit})...`);
       const res = await axios.post(`${based_url}/comics/scrape-chapter?limit=${limit}`, chapterData);
-      toast.success(res.data.message)
+      toast.success(
+        `${res.data.message.new ? `(${res.data.message.new}) ` : ''}${res.data.message.text}
+        `, {
+        id: toastId
+      });
     } catch (err) {
       if (axios.isAxiosError(err)) {
         toast.error(err.response?.data?.message ?? "Something went wrong");
@@ -82,10 +89,12 @@ function ScrapeComics({ scrapeLists, onClose }: { scrapeLists: string[], onClose
         toast.error("Something went wrong");
         console.log(err)
       }
+    } finally {
+      setLoading(false);
     }
   }
 
-  const scrapeImage = async () => {
+  const scrapeChapterPage = async () => {
     if (!socketId) {
       toast.loading("Real-time connection not established.");
       return;
@@ -166,7 +175,10 @@ function ScrapeComics({ scrapeLists, onClose }: { scrapeLists: string[], onClose
 
                 <button
                   className="ml-auto rounded-lg bg-orange-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-orange-700 active:scale-95 cursor-pointer"
-                  onClick={() => scrapeData()}
+                  onClick={() => {
+                    scrapeChapterNum();
+                    setChapterData(null);
+                  }}
                 >
                   Confirm
                 </button>
@@ -267,7 +279,7 @@ function ScrapeComics({ scrapeLists, onClose }: { scrapeLists: string[], onClose
                       ? "cursor-not-allowed bg-gray-400 opacity-60"
                       : "cursor-pointer bg-orange-600 hover:bg-orange-700 active:scale-95"
                   }`}
-                onClick={scrapeImage}
+                onClick={scrapeChapterPage}
                 disabled={readableData?.missing === 0}
               >
                 Confirm

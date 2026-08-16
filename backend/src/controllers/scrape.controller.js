@@ -47,7 +47,6 @@ export const fetchScrapeDetails = async (req, res) => {
 
     const comics = await ScrapedData.find({
       comicsId: { $in: comicsIDs },
-      chapterNumSrc: { $ne: '' }
     }).select("comicsId title chapters readable chapterNumSrc chapterPageSrc");
 
     if (comics?.length === 0)
@@ -210,9 +209,14 @@ export const fetchDetails = async (req, res) => {
     const { comicsId } = req.params;
     const comics = await ScrapedData.findOne({ comicsId })
       .select("-_id -genres -themes -contentWarnings -coverUrl");
+
+    if (!comics)
+      return res.status(404).json({ message: 'ERROR 404! No manga found.' });
+
     const chapters = await ChapterList.find({ comicsId })
       .select("-_id chapterId chapter title")
       .sort({ chapter: -1 });
+
     const readable = await ChapterImage.find({ comicsId })
       .select("-_id chapterId")
       .sort({ chapter: -1 });

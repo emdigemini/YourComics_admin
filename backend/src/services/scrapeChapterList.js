@@ -44,7 +44,22 @@ async function scrapeChapterList(urlToScrape, id, limit) {
     publishAt: publishDates[index],
   }));
 
-  // return console.log(scrapeData)
+  const existingChapters = await ChapterList.find({
+    comicsId: id,
+    chapter: { $in: scrapeData.map(data => data.chapter) }
+  }).select("chapter -_id");
+
+  const existingSet = new Set(
+    existingChapters.map(data => data.chapter)
+  );
+
+  const newChapters = scrapeData.filter(
+    data => !existingSet.has(data.chapter)
+  );
+
+  if (newChapters.length === 0) {
+    return { text: "No new chapters to scrape." };
+  }
 
   // console.log("chapters:", chapterNums.length)
   // console.log("title:", chapterTitles.length)
@@ -55,12 +70,11 @@ async function scrapeChapterList(urlToScrape, id, limit) {
     { 
       isScraped: true, 
       scrapeState: 'active', 
-      chapters: chapterNums.length
     },
     { returnDocument: 'after' }
   );
 
-  const operations = scrapeData.map((chapter) => ({
+  const operations = newChapters.map((chapter) => ({
     updateOne: {
       filter: {
         comicsId: chapter.comicsId,
@@ -68,7 +82,6 @@ async function scrapeChapterList(urlToScrape, id, limit) {
       },
       update: {
         $set: {
-
           title: chapter.title,
           publishAt: chapter.publishAt,
         },
@@ -82,8 +95,11 @@ async function scrapeChapterList(urlToScrape, id, limit) {
     },
   }));
 
-  await ChapterList.bulkWrite(operations);
-  return "CHAPTER LISTS STORED SUCCESSFULLY!";
+  const result = await ChapterList.bulkWrite(operations);
+  return {
+    text: "CHAPTER/s STORED SUCCESSFULLY!",
+    new: result.upsertedCount
+  };
 }
 
 export default scrapeChapterList
